@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Denoising Diffusion Probabilistic Models · Notes · Justin Jiang</title>
+<meta name="description" content="My notes on Denoising Diffusion Probabilistic Models (Ho, Jain, Abbeel, 2020): the forward and reverse process, why the network predicts noise, and what it means for robot policies.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88' font-family='Georgia,serif' font-weight='700' fill='%23111'>J</text></svg>">
+<link rel="stylesheet" href="../note.css">
+<script src="../vault.js"></script>
+<script src="../note.js"></script>
+</head>
+<body data-note-id="ddpm">
+
+<article class="note">
+  <!-- The header (back link, title, authors, tags) is built from vault.js. -->
+
+  <p><strong>Why I read it:</strong> it is the foundation for Diffusion Policy and for the
+  flow-matching action expert in π0.</p>
+
+  <aside class="key">
+    <p>Start from pure noise and, step by step through a Markov chain, slowly turn it into an
+    image. A network learns each small denoising step by learning to guess the noise that was
+    added.</p>
+  </aside>
+
+  <h2>The big picture</h2>
+  <ul>
+    <li><strong>Forward process:</strong> take a clean image <var>x</var><sub>0</sub> and add a
+    little static, 1000 times, until it is pure noise <var>x</var><sub>T</sub>. Fixed math,
+    nothing learned. It exists to create training data.</li>
+    <li><strong>Reverse process:</strong> start from pure noise <var>x</var><sub>T</sub> and
+    remove a little at each step until an image appears. This is learned, and it is the actual
+    generative model.</li>
+    <li><strong>Training:</strong> add noise to a real image, ask the network "what noise is in
+    here?", penalize the squared error.</li>
+    <li><strong>Algorithms:</strong> Algorithm 1 is the training loop, Algorithm 2 is the
+    generation loop. Both are on page 4.</li>
+  </ul>
+
+  <h2>Key equations</h2>
+
+  <h3>Forward, one step (eq. 2)</h3>
+  <p>Fade the image slightly, add a little static.</p>
+  <p class="eq">x<sub>t</sub> = √(1 − β<sub>t</sub>) · x<sub>t−1</sub> + √β<sub>t</sub> · ε</p>
+  <ul>
+    <li><var>β</var><sub>t</sub> is a single number per step (the noise schedule, 0.0001 to 0.02
+    over T = 1000). Not a distribution.</li>
+    <li>The √(1 − β<sub>t</sub>) fading keeps the total variance at 1:
+    (1 − β<sub>t</sub>) · 1 + β<sub>t</sub> = 1.</li>
+  </ul>
+
+  <h3>Forward, jump to any step (eq. 4)</h3>
+  <p>The noisy image is a blend of clean image and static.</p>
+  <p class="eq">x<sub>t</sub> = √ᾱ<sub>t</sub> · x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>) · ε
+  <br>where α<sub>t</sub> = 1 − β<sub>t</sub>, &nbsp; ᾱ<sub>t</sub> = α<sub>1</sub> ⋯ α<sub>t</sub></p>
+  <ul>
+    <li>√ᾱ<sub>t</sub> is how much image is left, √(1 − ᾱ<sub>t</sub>) is how much static.
+    Their squares always add to 1.</li>
+    <li>With the paper's schedule: image weight about 0.63 at t = 300, 0.28 at t = 500, 0.006
+    at t = 1000.</li>
+    <li>Why it matters: training can make a noisy example at any step in one calculation.</li>
+  </ul>
+
+  <div id="w-blend"></div>
+
+  <h3>Reverse step (eq. 1)</h3>
+  <p class="eq">p<sub>θ</sub>(x<sub>t−1</sub> | x<sub>t</sub>) = 𝒩( x<sub>t−1</sub>; μ<sub>θ</sub>(x<sub>t</sub>, t), σ<sub>t</sub><sup>2</sup> I )
+  &nbsp;&nbsp;⇔&nbsp;&nbsp; x<sub>t−1</sub> = μ<sub>θ</sub>(x<sub>t</sub>, t) + σ<sub>t</sub> z</p>
+
+  <h3>The network's center, written with its noise guess (eq. 11)</h3>
+  <p class="eq">μ<sub>θ</sub> = (1 / √α<sub>t</sub>) · ( x<sub>t</sub> − ( β<sub>t</sub> / √(1 − ᾱ<sub>t</sub>) ) · ε<sub>θ</sub>(x<sub>t</sub>, t) )</p>
+  <ul>
+    <li>ε<sub>θ</sub> is which noise pattern is in the image (per pixel).</li>
+    <li>β<sub>t</sub> / √(1 − ᾱ<sub>t</sub>) is how much of it to remove this step.</li>
+    <li>1 / √α<sub>t</sub> undoes the fading.</li>
+  </ul>
+
+  <h3>The training loss actually used (eq. 14)</h3>
+  <p class="eq">L<sub>simple</sub> = 𝔼<sub>t, x<sub>0</sub>, ε</sub> ‖ ε − ε<sub>θ</sub>( √ᾱ<sub>t</sub> x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>) ε, t ) ‖<sup>2</sup></p>
+
+  <h3>The chain of the derivation</h3>
+  <ol>
+    <li>Make real images likely (eq. 3).</li>
+    <li>Compare each step with the answer key (eq. 5, 6, 7).</li>
+    <li>Compare centers (eq. 8).</li>
+    <li>Predict the noise (eq. 11).</li>
+    <li>Drop the weight (eq. 14).</li>
+  </ol>
+
+  <h2>My insights and questions</h2>
+
+  <h3>x<sub>0</sub> vs x<sub>T</sub></h3>
+  <p><var>x</var><sub>0</sub> is the real clean image, <var>x</var><sub>T</sub> is pure noise.
+  p(x<sub>T</sub>) = 𝒩(0, I) is the starting point for generation, pure random static, and has no
+  θ because nothing about it is learned.</p>
+
+  <h3>The mean is literally an image</h3>
+  <p>The bell curve is over the whole image, one dimension per pixel (3072 dims for a 32x32 color
+  image), not 2D. μ<sub>θ</sub> is the network's guess for the next, slightly cleaner image. The
+  variance adds a small per-pixel wobble on top. If you ignore the variance, the mean is the next
+  image. The paper does exactly this at the last step (Algorithm 2, z = 0 when t = 1).</p>
+  <p>A 2-pixel picture: each image is a dot on a plane, μ points toward where real images live,
+  and the variance is a small circle around it.</p>
+
+  <h3>Why keep the wobble at all?</h3>
+  <p>It is what makes outputs different each time. Removing it everywhere makes generation
+  deterministic (same start noise, same image). DDIM later made that deterministic version work
+  well with fewer steps.</p>
+
+  <h3>What 𝔼[−log p<sub>θ</sub>(x<sub>0</sub>)] means</h3>
+  <p>During training <var>x</var><sub>0</sub> is a real dataset image (an input), and
+  p<sub>θ</sub>(x<sub>0</sub>) asks "how likely would the model have generated this exact real
+  image?" Same idea as behavior cloning (π<sub>θ</sub>(a | o) for the expert's action): make real
+  data likely.</p>
+  <ul>
+    <li>Each single image's probability is tiny, and that is fine. The model has a fixed 100%
+    budget to spread over all images (like a fair die giving each face 1/6). Maximizing the
+    <em>average</em> log probability forces it to spread probability over all real images and
+    not waste it on noise.</li>
+    <li>Training picks a random <var>x</var><sub>0</sub> each step and minimizes its negative log
+    probability. Over millions of steps that minimizes the average. Always picking the same image
+    would just memorize it.</li>
+    <li>Three levels: the ideal objective 𝔼[−log p<sub>θ</sub>(x<sub>0</sub>)] (cannot compute),
+    then L, the variational bound (a computable upper limit), then L<sub>simple</sub> (what the
+    code minimizes).</li>
+  </ul>
+
+  <h3>The true backward step is a distribution (eq. 6, 7)</h3>
+  <p>Given only <var>x</var><sub>t</sub>, undoing noise is ambiguous. Given both
+  <var>x</var><sub>t</sub> and the clean <var>x</var><sub>0</sub>, the backward step is a known
+  Gaussian, which becomes the answer key.</p>
+  <ul>
+    <li>It is <em>not</em> literally the x<sub>539</sub> from the forward process. Training never
+    builds x<sub>539</sub> (it jumps straight to x<sub>540</sub> with eq. 4), and any single
+    x<sub>539</sub> contains unpredictable noise. The distribution is the scope of all images that
+    could have led from step 539 to 540. Its center μ̃<sub>t</sub> is the average, and its spread
+    β̃<sub>t</sub> is the size of that scope.</li>
+    <li>μ̃<sub>t</sub> is mostly <var>x</var><sub>t</sub>, nudged slightly toward
+    <var>x</var><sub>0</sub> (weight on x<sub>0</sub>: 0.147 at t = 10, 0.003 at t = 500).</li>
+    <li>The network never sees <var>x</var><sub>0</sub>. It is graded against an answer key built
+    from <var>x</var><sub>0</sub>, so over many examples it learns the best average guess from
+    <var>x</var><sub>t</sub> alone, which is exactly what is needed at generation time.</li>
+  </ul>
+
+  <h3>Why comparing centers is enough (eq. 8)</h3>
+  <p>Both bell curves have fixed widths, so the only way they can differ is where they are
+  centered. The KL divergence of two equal-width Gaussians is (gap between centers)<sup>2</sup> /
+  (2σ<sup>2</sup>).</p>
+
+  <h3>Why guessing the noise = guessing the center (eq. 9 to 12)</h3>
+  <p>Rewrite <var>x</var><sub>0</sub> from eq. 4 in terms of <var>x</var><sub>t</sub> and ε, plug
+  it into eq. 7, and the answer key becomes "<var>x</var><sub>t</sub> minus a scaled piece of ε."
+  Build the network's center the same way with ε<sub>θ</sub> (a design choice, eq. 11). Subtract:
+  <var>x</var><sub>t</sub> cancels, leaving only (fixed number) × (ε − ε<sub>θ</sub>). Square it
+  and you get eq. 12, which is also where the big weight comes from.</p>
+
+  <h3>What subtract-and-square means</h3>
+  <p>Subtracting gives each pixel's error and direction. Squaring makes errors positive (too high
+  and too low cannot cancel) and punishes big errors much more (3x the error = 9x the penalty).
+  Geometrically it is the squared distance between two points in pixel space.</p>
+
+  <aside class="key" data-label="I mixed these up at first">
+    <p>β<sub>t</sub> is a single number (the amount of noise for the step). ε is the whole noise
+    pattern, one value per pixel. The network identifies the noise; the schedule decides how much
+    to remove per step.</p>
+  </aside>
+
+  <h3>Why drop the weight (eq. 14)</h3>
+  <p>The original weight is about 100x larger at the first few, nearly clean (easy) steps. Like
+  grading mostly on the easy questions. Dropping it makes every step count equally, and it gave
+  the best images (FID 3.17, Table 2).</p>
+
+  <h3>Why predict noise instead of the image</h3>
+  <p>Same information, but the noise always looks the same at every step (standard static, size
+  about 1), while the cleaner image looks very different at t = 10 vs t = 900. A consistent target
+  is easier to learn. Predicting the mean with plain MSE was unstable in Table 2.</p>
+
+  <h3>Prompts (not in this paper)</h3>
+  <p>This DDPM is unconditional. Text-to-image adds the prompt as an extra input,
+  ε<sub>θ</sub>(x<sub>t</sub>, t, prompt), so at every step it removes the noise that makes the
+  image look more like the prompt. Big shapes appear first, details last (Fig. 6).</p>
+
+  <h2>Background: generative model types</h2>
+  <p>From the introduction. A generative model learns from examples and creates new ones that look
+  like them.</p>
+  <ul>
+    <li><strong>GANs:</strong> two networks compete. One makes fakes, one spots them
+    (counterfeiter vs detective).</li>
+    <li><strong>Autoregressive:</strong> generate one piece at a time, each based on what came
+    before (how ChatGPT writes; how FAST and π0-FAST output actions).</li>
+    <li><strong>Flows:</strong> a reversible transformation between simple noise and data.</li>
+    <li><strong>VAEs:</strong> compress data into a small code and rebuild it; a new code gives a
+    new sample (ACT uses a CVAE).</li>
+    <li><strong>Energy-based / score matching:</strong> learn what "looks like real data" and nudge
+    random points toward it. Diffusion is a close relative (Section 3.2).</li>
+  </ul>
+
+  <h2>Connections to robotics</h2>
+  <ul>
+    <li><strong>Diffusion Policy:</strong> same two algorithms, but <var>x</var><sub>0</sub> is a
+    sequence of robot actions instead of an image, and ε<sub>θ</sub> also takes the camera
+    observation as input.</li>
+    <li><strong>Multimodality:</strong> because the model represents a full distribution, it can
+    keep several valid actions (go left or right around an obstacle) instead of averaging them into
+    a bad one. Same reason a policy should be a distribution.</li>
+    <li><strong>Latency:</strong> sampling runs the network about 1000 times per output. Fine for
+    images, far too slow for a robot. This is why DDIM and flow matching (π0, about 10 steps)
+    matter, and it ties directly to the real-time inference work on my robot arm.</li>
+  </ul>
+
+  <h2>What I skipped</h2>
+  <p>Section 3.3 (discrete pixel decoder), 4.3 and 4.4 (compression, interpolation), Related Work,
+  Broader Impact.</p>
+
+  <h2>Next</h2>
+  <ul>
+    <li>Code Algorithms 1 and 2 on a toy 2D dataset (a spiral) in about 50 lines of PyTorch, or
+    build a visual of noise turning into the shape.</li>
+  </ul>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li id="ref-1">Ho, Jain, Abbeel, <em>Denoising Diffusion Probabilistic Models</em>, NeurIPS
+    2020. Algorithms 1 and 2 on page 4, Table 2 for the loss ablation.
+    <a href="https://arxiv.org/abs/2006.11239" target="_blank" rel="noopener">arXiv:2006.11239</a></li>
+  </ol>
+</article>
+
+<script>
+(function () {
+  // The paper's linear schedule: beta from 1e-4 to 0.02 over T = 1000 steps.
+  var T = 1000, abar = [1];
+  for (var t = 1; t <= T; t++) {
+    var beta = 1e-4 + (0.02 - 1e-4) * (t - 1) / (T - 1);
+    abar.push(abar[t - 1] * (1 - beta));
+  }
+  function img(t)   { return Math.sqrt(abar[Math.round(t)]); }
+  function noise(t) { return Math.sqrt(1 - abar[Math.round(t)]); }
+
+  Note.plot('#w-blend', {
+    title: 'How much image and how much static is left at step t',
+    x: [0, 1000], y: [0, 1.05], xLabel: 'step t', yLabel: 'weight', samples: 400,
+    params: [{ name: 't', label: 'Step t', min: 0, max: 1000, step: 10, value: 300 }],
+    series: [
+      { label: 'image weight √ᾱ_t', fn: function (x) { return img(x); } },
+      { label: 'static weight √(1 − ᾱ_t)', fn: function (x) { return noise(x); }, dash: true }
+    ],
+    marks: function (p) { return [{ x: p.t, y: img(p.t), color: 0 }, { x: p.t, y: noise(p.t), color: 1, guide: false }]; },
+    readout: function (p) {
+      return 'image <b>' + img(p.t).toFixed(3) + '</b> · static <b>' + noise(p.t).toFixed(3) + '</b>';
+    },
+    caption: 'The paper\'s linear schedule, β from 0.0001 to 0.02 over 1000 steps.'
+  });
+})();
+</script>
+</body>
+</html>

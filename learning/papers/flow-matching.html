@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow Matching for Generative Modeling · Notes · Justin Jiang</title>
+<meta name="description" content="My notes on Flow Matching for Generative Modeling (Lipman et al., 2022): learning a velocity field from noise to data, the conditional flow matching loss, and why straight OT paths need few steps.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88' font-family='Georgia,serif' font-weight='700' fill='%23111'>J</text></svg>">
+<link rel="stylesheet" href="../note.css">
+<script src="../vault.js"></script>
+<script src="../note.js"></script>
+</head>
+<body data-note-id="flow-matching">
+
+<article class="note">
+  <!-- The header (back link, title, authors, tags) is built from vault.js. -->
+
+  <p><strong>Why I read it:</strong> this is the generative method behind π0's action expert. I read
+  it right after <a href="ddpm.html">DDPM</a>.</p>
+
+  <aside class="key">
+    <p>Learn a velocity field (an arrow at every spot and time) that carries noise to data, by
+    training the network's arrows to match simple known arrows along straight noise-to-data
+    lines.</p>
+  </aside>
+
+  <h2>DDPM vs flow matching</h2>
+  <ul>
+    <li><strong>DDPM:</strong> remove noise in about 1000 small random steps; the network predicts
+    the noise.</li>
+    <li><strong>Flow matching:</strong> learn a velocity and follow it smoothly from noise to data;
+    the network predicts the arrow. With straight (OT) paths, a few big steps are enough (π0 uses
+    about 10).</li>
+  </ul>
+  <aside class="key" data-label="Watch out">
+    <p>Time runs the other way. Here <strong>t = 0 is noise and t = 1 is data</strong>, the
+    opposite of DDPM.</p>
+  </aside>
+
+  <h2>The big picture, in 7 parts</h2>
+  <ol>
+    <li><strong>CNF background:</strong> a vector field moves particles. Follow it from the noise
+    blob and the crowd should end up shaped like the data.</li>
+    <li><strong>Ideal objective:</strong> match the network's arrows to perfect arrows
+    u<sub>t</sub>. Nobody has u<sub>t</sub>.</li>
+    <li><strong>Conditional paths:</strong> build u<sub>t</sub> from simple single-destination
+    routes (the whole crowd heading to one data point).</li>
+    <li><strong>Conditional loss (CFM):</strong> train on one data point at a time with known
+    arrows; regression does the averaging. Theorem 2: same gradients as the ideal loss.</li>
+    <li><strong>Gaussian paths:</strong> each single-destination crowd is a bell curve that slides
+    and shrinks.</li>
+    <li><strong>Diffusion vs OT paths:</strong> OT means straight lines at constant speed, and it
+    wins.</li>
+    <li><strong>Sampling:</strong> solve an ODE from noise; straight paths need few steps.</li>
+  </ol>
+
+  <h2>Key equations</h2>
+
+  <h3>A flow defined by a vector field (part 1)</h3>
+  <p class="eq">d/dt φ<sub>t</sub>(x) = v<sub>t</sub>( φ<sub>t</sub>(x) ), &nbsp;&nbsp; φ<sub>0</sub>(x) = x</p>
+  <ul>
+    <li>v<sub>t</sub> is the arrow (velocity) at each spot and time. This is the neural network.</li>
+    <li>φ<sub>t</sub>(x) is the particle's <strong>position</strong> at time t (not its
+    displacement, which would be φ<sub>t</sub>(x) − x).</li>
+    <li>Euler step: x<sub>t+h</sub> = x<sub>t</sub> + h · v<sub>t</sub>(x<sub>t</sub>).</li>
+  </ul>
+
+  <h3>Push-forward</h3>
+  <p class="eq">p<sub>t</sub> = [φ<sub>t</sub>]<sub>*</sub> p<sub>0</sub></p>
+  <p>Move every particle by the flow and look at the crowd's new shape. Stretching spreads density
+  thinner, squeezing makes it denser (total probability stays 100%).</p>
+
+  <h3>The ideal flow matching objective (part 2)</h3>
+  <p class="eq">L<sub>FM</sub> = 𝔼<sub>t, x ∼ p<sub>t</sub></sub> ‖ v<sub>t</sub>(x) − u<sub>t</sub>(x) ‖<sup>2</sup></p>
+  <p>"u<sub>t</sub> generates p<sub>t</sub>" means: follow these arrows from the noise blob and the
+  crowd takes this shape at each time.</p>
+
+  <h3>Marginal path and field: an average of single-destination routes (part 3)</h3>
+  <p class="eq">p<sub>t</sub>(x) = ∫ p<sub>t</sub>(x | x<sub>1</sub>) q(x<sub>1</sub>) dx<sub>1</sub>
+  <br>u<sub>t</sub>(x) = ∫ u<sub>t</sub>(x | x<sub>1</sub>) · p<sub>t</sub>(x | x<sub>1</sub>) q(x<sub>1</sub>) / p<sub>t</sub>(x) dx<sub>1</sub></p>
+  <p>With three data points: p<sub>t</sub>(x) = q(A) p<sub>t</sub>(x | A) + q(B) p<sub>t</sub>(x | B)
+  + q(C) p<sub>t</sub>(x | C).</p>
+
+  <h3>The conditional flow matching loss (part 4)</h3>
+  <p class="eq">L<sub>CFM</sub> = 𝔼<sub>t, x<sub>1</sub> ∼ q, x ∼ p<sub>t</sub>(x | x<sub>1</sub>)</sub> ‖ v<sub>t</sub>(x) − u<sub>t</sub>(x | x<sub>1</sub>) ‖<sup>2</sup>
+  , &nbsp;&nbsp; ∇<sub>θ</sub> L<sub>FM</sub> = ∇<sub>θ</sub> L<sub>CFM</sub></p>
+
+  <h3>Gaussian conditional path (part 5)</h3>
+  <p class="eq">p<sub>t</sub>(x | x<sub>1</sub>) = 𝒩( x; μ<sub>t</sub>(x<sub>1</sub>), σ<sub>t</sub>(x<sub>1</sub>)<sup>2</sup> I ),
+  &nbsp;&nbsp; ψ<sub>t</sub>(x<sub>0</sub>) = σ<sub>t</sub>(x<sub>1</sub>) x<sub>0</sub> + μ<sub>t</sub>(x<sub>1</sub>)</p>
+  <ul>
+    <li>μ<sub>t</sub> is the center, going 0 → x<sub>1</sub>. σ<sub>t</sub> is the width, going
+    1 → σ<sub>min</sub>.</li>
+    <li>ψ<sub>t</sub>: <strong>shrink</strong> the particle's offset by σ<sub>t</sub>, then
+    <strong>shift</strong> it to the center μ<sub>t</sub> (like zooming and panning a group
+    photo).</li>
+    <li>The target arrow is the particle's velocity, d/dt ψ<sub>t</sub>(x<sub>0</sub>) =
+    σ′<sub>t</sub> x<sub>0</sub> + μ′<sub>t</sub>.</li>
+  </ul>
+
+  <h3>The OT path, and the loss π0 trains with (part 6)</h3>
+  <p class="eq">ψ<sub>t</sub>(x<sub>0</sub>) = ( 1 − (1 − σ<sub>min</sub>) t ) x<sub>0</sub> + t x<sub>1</sub>,
+  &nbsp;&nbsp; d/dt ψ<sub>t</sub> = x<sub>1</sub> − (1 − σ<sub>min</sub>) x<sub>0</sub> ≈ x<sub>1</sub> − x<sub>0</sub></p>
+  <p class="eq">L = 𝔼 ‖ v<sub>t</sub>( ψ<sub>t</sub>(x<sub>0</sub>) ) − ( x<sub>1</sub> − x<sub>0</sub> ) ‖<sup>2</sup></p>
+
+  <h3>Sampling (part 7)</h3>
+  <p class="eq">x<sub>0</sub> ∼ 𝒩(0, I), &nbsp;&nbsp; dx/dt = v<sub>t</sub>(x), &nbsp;&nbsp; t: 0 → 1</p>
+  <p>NFE (number of function evaluations) is the number of network calls per sample, the main speed
+  measure.</p>
+
+  <h2>My insights and questions</h2>
+
+  <h3>Objective vs loss</h3>
+  <p>An objective is whatever you optimize (min or max). A loss is an objective you minimize.
+  Maximizing X is the same as minimizing −X.</p>
+
+  <h3>What "training" means here</h3>
+  <p>Adjusting θ until the network is a good vector field. Input (spot, time), output an arrow.
+  Regression means outputting continuous numbers (arrow components) and minimizing squared error
+  against known numbers.</p>
+
+  <h3>Where do the target arrows come from?</h3>
+  <p>We never have the true u<sub>t</sub>. The trick: for one noise point x<sub>0</sub> and one data
+  point x<sub>1</sub>, the straight line between them has a known arrow, x<sub>1</sub> −
+  x<sub>0</sub>. Train on millions of these.</p>
+
+  <h3>What the 2D toy picture means</h3>
+  <p>Each dot is one sample (an image, an action) squeezed to 2 numbers. The noise blob is where
+  generation starts; the ring is the dataset. Robot version: a gripper target (x, y). If the demos
+  grabbed a cup by its rim, valid actions sit on a circle, and different noise lands on different
+  valid grasps (multimodality).</p>
+
+  <h3>Why a ring?</h3>
+  <p>It is an arbitrary toy shape, but a good test because it looks nothing like the blob and its
+  center is empty. Averaging all points gives the middle, which is not valid data (the same trap as
+  averaging "go left" and "go right").</p>
+
+  <h3>x<sub>1</sub> is one data point</h3>
+  <p>A, B or C in the example. q(x<sub>1</sub>) is how common it is, e.g. q(A) = 1/3.</p>
+
+  <h3>A weighted average does not mean "go straight to the middle"</h3>
+  <p>The weights depend on position and time. A particle slightly closer to B gets an arrow tilted
+  toward B, moves toward B, its weight for B grows, and it commits (like a ball on a hilltop).
+  Early on (t near 0) the weights are about 50/50 and arrows point toward the middle; later they
+  become decisive and particles split. That is why the real (averaged) paths curve even though
+  every single-destination path is straight. Only particles exactly on the center line stay
+  undecided, and practically none are.</p>
+
+  <h3>Doesn't the average depend on the data?</h3>
+  <p>Yes, in two layers:</p>
+  <ol>
+    <li>Random sampling during training is noisy early but averages out over millions of steps
+    (ordinary SGD).</li>
+    <li>The model can only learn the dataset's frequencies, not the real world's. Small or lopsided
+    data gives lopsided arrows (the same lesson as p<sub>data</sub> in behavior cloning). Smooth
+    networks partly fill gaps; more and more varied data is the real fix.</li>
+  </ol>
+
+  <h3>What Theorem 2 really buys</h3>
+  <p>Each training example needs only one data point to compute its target (FM would need the
+  whole dataset per target). The averaging then happens through training: visit a spot 10 times,
+  about 3 targets point to A and 7 to B, and squared error settles on 0.3 · (to A) + 0.7 · (to B),
+  which is the real arrow. In continuous space the exact spot is never hit twice; nearby spots are,
+  and the smooth network averages over the neighborhood. You still train on the whole dataset
+  eventually, to learn where every data point is.</p>
+
+  <h3>Why one spot gets both A and B targets</h3>
+  <p>Each example starts from a random noise point, so lines to A and lines to B cross the same
+  regions. The local split depends on where the spot is and the time, not just the dataset
+  proportions.</p>
+
+  <h3>Squared error picks the average</h3>
+  <p>With targets (1, 2) 70% of the time and (1, −1) 30% of the time, outputting (1, 1.1) gives a
+  loss of 1.89, lower than always-A (2.70) or always-B (6.30). The same reason DDPM's noise
+  prediction learns the average noise.</p>
+
+  <div id="w-avg"></div>
+
+  <h3>The diffusion path is just DDPM's equation 4, renamed</h3>
+  <p>Noise weight √(1 − α<sub>1−t</sub><sup>2</sup>), data weight α<sub>1−t</sub>, time flipped.
+  Its center barely moves for half the time and then jumps (with x<sub>1</sub> = 2: 0.12 at
+  t = 0.25, 0.56 at 0.5, 1.45 at 0.75), so paths curve and need many steps. Trained with flow
+  matching's loss, it is already more stable than DDPM's original setup.</p>
+
+  <div id="w-paths"></div>
+
+  <h3>Why OT is easier</h3>
+  <p>The target x<sub>1</sub> − x<sub>0</sub> has no t in it, so each training path's arrow never
+  changes, and straight paths can be followed in a few big Euler steps.</p>
+
+  <h2>Experiment takeaways (ImageNet)</h2>
+  <ul>
+    <li>FM with OT paths beat diffusion and score-matching baselines on sample quality (FID) and
+    likelihood.</li>
+    <li>It needed fewer NFE for the same quality and held up better with few Euler steps.</li>
+    <li>It trained faster.</li>
+    <li>Exact likelihood is computable for a flow (DDPM only gives a bound).</li>
+  </ul>
+
+  <h2>Connections to robotics</h2>
+  <ul>
+    <li><strong>π0's action expert</strong> is exactly this: the data is a chunk of future robot
+    actions, the network also sees camera images and the language command, and generation is about
+    10 Euler steps.</li>
+    <li>Those 10 or so network calls per action chunk are the latency that <strong>real-time
+    chunking</strong> hides.</li>
+    <li><strong>Multimodality:</strong> a flow can represent several valid actions instead of
+    averaging them into an invalid one.</li>
+  </ul>
+
+  <h2>What I skipped</h2>
+  <p>The appendix proofs and most experiment details.</p>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li id="ref-1">Lipman, Chen, Ben-Hamu, Nickel, Le, <em>Flow Matching for Generative
+    Modeling</em>, ICLR 2023.
+    <a href="https://arxiv.org/abs/2210.02747" target="_blank" rel="noopener">arXiv:2210.02747</a></li>
+  </ol>
+</article>
+
+<script>
+(function () {
+  /* ---- 1. squared error picks the average ----
+     Targets A = (1, 2) with probability pA, B = (1, -1) otherwise.
+     Only the second coordinate differs, so plot expected loss against it. */
+  Note.plot('#w-avg', {
+    title: 'Expected squared error for one output, two possible targets',
+    x: [-1.5, 2.5], y: 'auto', xLabel: 'output (second coordinate)', yLabel: 'expected loss', samples: 300,
+    params: [{ name: 'pA', label: 'Share of targets pointing to A', min: 0, max: 1, step: 0.05, value: 0.7,
+               format: function (v) { return Math.round(v * 100) + '%'; } }],
+    series: [{ label: 'expected loss', fn: function (y, p) {
+      return p.pA * Math.pow(y - 2, 2) + (1 - p.pA) * Math.pow(y + 1, 2);
+    } }],
+    marks: function (p) {
+      var best = 2 * p.pA - (1 - p.pA);
+      return [{ x: best, y: p.pA * Math.pow(best - 2, 2) + (1 - p.pA) * Math.pow(best + 1, 2), label: 'minimum' }];
+    },
+    readout: function (p) {
+      function L(y) { return p.pA * Math.pow(y - 2, 2) + (1 - p.pA) * Math.pow(y + 1, 2); }
+      var best = 2 * p.pA - (1 - p.pA);
+      return 'best output <b>(1, ' + best.toFixed(2) + ')</b> with loss <b>' + L(best).toFixed(2) +
+             '</b> · always A <b>' + L(2).toFixed(2) + '</b> · always B <b>' + L(-1).toFixed(2) + '</b>';
+    },
+    caption: 'A is (1, 2) and B is (1, −1). The minimum always lands on the weighted average of the two.'
+  });
+
+  /* ---- 2. diffusion path vs OT path: where the center is at time t ----
+     Diffusion (VP) path from the paper: alpha_s = exp(-T(s)/2),
+     T(s) = beta_min * s + (beta_max - beta_min) * s^2 / 2, beta_min = 0.1, beta_max = 20. */
+  function alpha(s) { var T = 0.1 * s + 0.5 * (20 - 0.1) * s * s; return Math.exp(-T / 2); }
+  Note.plot('#w-paths', {
+    title: 'Center of the path μ_t, from noise (t = 0) to data (t = 1)',
+    x: [0, 1], y: 'auto', xLabel: 'time t', yLabel: 'center μ_t', samples: 300,
+    params: [
+      { name: 'x1', label: 'Data point x₁', min: 0.5, max: 4, step: 0.5, value: 2 },
+      { name: 't', label: 'Time t', min: 0, max: 1, step: 0.05, value: 0.5 }
+    ],
+    series: [
+      { label: 'diffusion path', fn: function (t, p) { return alpha(1 - t) * p.x1; } },
+      { label: 'OT path (straight line)', fn: function (t, p) { return t * p.x1; }, dash: true }
+    ],
+    marks: function (p) {
+      return [{ x: p.t, y: alpha(1 - p.t) * p.x1, color: 0 }, { x: p.t, y: p.t * p.x1, color: 1, guide: false }];
+    },
+    readout: function (p) {
+      return 'diffusion center <b>' + (alpha(1 - p.t) * p.x1).toFixed(2) + '</b> · OT center <b>' +
+             (p.t * p.x1).toFixed(2) + '</b>';
+    },
+    caption: 'The diffusion center sits near 0 for half the time and then jumps. The OT center moves at constant speed.'
+  });
+})();
+</script>
+</body>
+</html>

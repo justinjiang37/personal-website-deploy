@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attention Is All You Need · Notes · Justin Jiang</title>
+<meta name="description" content="My notes on Attention Is All You Need (Vaswani et al., 2017): scaled dot-product attention, positional encodings, and why the Transformer dropped recurrence.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88' font-family='Georgia,serif' font-weight='700' fill='%23111'>J</text></svg>">
+<link rel="stylesheet" href="../note.css">
+<script src="../vault.js"></script>
+<script src="../note.js"></script>
+</head>
+<body data-note-id="attention">
+
+<article class="note">
+  <!-- The header (back link, title, authors, tags) is built from vault.js. -->
+
+  <!-- SAMPLE NOTE: this page was written as a worked example of the format.
+       Rewrite it in your own words, then delete the line below. -->
+  <p class="note-flag">Sample note. A worked example of the format, to be rewritten in my own words.</p>
+
+  <h2>The problem it set out to fix</h2>
+  <p>Before this paper, the standard way to translate a sentence was a recurrent network. An RNN
+  reads one word at a time and carries a hidden state forward. That has two costs.</p>
+  <ul>
+    <li><strong>It can't be parallelised.</strong> Step 10 needs the result of step 9, so a long
+    sentence means a long chain of sequential work, even on a GPU.</li>
+    <li><strong>Distant words are far apart.</strong> For word 1 to influence word 50, its signal has
+    to survive 49 updates of the hidden state. Long-range relationships are hard to learn through
+    a path that long.</li>
+  </ul>
+  <p>Attention already existed as an add-on to RNNs. The claim of this paper is in the title: you
+  can throw the recurrence away and keep only the attention.</p>
+
+  <aside class="key">
+    <p>Every word looks at every other word directly, in one step, and decides how much each one
+    matters to it. Nothing is passed down a chain. That makes the path between any two words
+    length 1, and it makes the whole layer one big matrix multiply.</p>
+  </aside>
+
+  <h2>Attention as a soft lookup</h2>
+  <p>The picture that made it click for me is a dictionary lookup. A normal lookup takes a
+  <em>query</em>, finds the one <em>key</em> that matches, and returns its <em>value</em>. Attention
+  does the same thing, but softly. The query is compared with every key, each comparison gives a
+  score, and the output is a weighted average of all the values.</p>
+  <p class="eq">Attention(Q, K, V) = softmax( Q K<sup>T</sup> / √d<sub>k</sub> ) V</p>
+  <p>In self-attention the queries, keys and values all come from the same sentence. Each word
+  gets three vectors, made by three learned linear maps of its embedding. Step through it:</p>
+
+  <div data-stepper="Scaled dot-product attention, one step at a time">
+    <section data-title="Make a query, a key and a value for every token">
+      <p>Start with <var>n</var> token vectors of size <code>d_model</code>. Three learned matrices
+      project each one into a query <var>q</var>, a key <var>k</var> and a value <var>v</var>.</p>
+      <p>I think of them as: the query is what this token is looking for, the key is what this
+      token offers, and the value is what it hands over if it gets picked.</p>
+    </section>
+    <section data-title="Score every pair with a dot product">
+      <p>For token <var>i</var>, take the dot product of its query with every key:
+      <code>score[i][j] = q_i · k_j</code>. Stacked up, that is the matrix
+      <code>Q Kᵀ</code>, with one row per query and one column per key.</p>
+      <p>A dot product is large when two vectors point the same way, so a high score means
+      "token <var>j</var> has what token <var>i</var> is looking for".</p>
+    </section>
+    <section data-title="Divide by √d_k">
+      <p>If the entries of <var>q</var> and <var>k</var> are roughly independent with variance 1,
+      their dot product has variance <code>d_k</code>. So scores grow with the dimension.</p>
+      <p>Dividing by <code>√d_k</code> brings them back to about unit variance. Without it, the
+      next step saturates. There is a widget for this further down.</p>
+    </section>
+    <section data-title="Mask (decoder only)">
+      <p>When generating, token <var>i</var> must not see tokens that come after it. The decoder
+      sets those scores to −∞ before the softmax, which turns their weights into exactly 0.</p>
+      <p>The encoder skips this step. Every token can see the whole sentence.</p>
+    </section>
+    <section data-title="Softmax each row into weights">
+      <p>Softmax turns each row of scores into positive numbers that sum to 1. Row <var>i</var>
+      is now a distribution over the sentence: how much token <var>i</var> attends to each token.</p>
+      <p class="eq">w<sub>ij</sub> = exp(s<sub>ij</sub>) / Σ<sub>m</sub> exp(s<sub>im</sub>)</p>
+    </section>
+    <section data-title="Take the weighted average of the values">
+      <p>The output for token <var>i</var> is <code>Σ_j w_ij · v_j</code>. In matrix form that is
+      the weights times <code>V</code>.</p>
+      <p>The result is a new vector for every token that has pulled in information from the
+      tokens it cared about. That is the whole operation: two matrix multiplies and a softmax.</p>
+    </section>
+  </div>
+
+  <h3>What the softmax does to the scores</h3>
+  <p>Here is one row of that picture. The query is the word <em>it</em> in the sentence below, and
+  the bars are its attention weights. The raw scores are numbers I made up, not from a trained
+  model. The slider divides them by a temperature <var>T</var> before the softmax.</p>
+
+  <div id="w-temp"></div>
+
+  <p>Low temperature makes the lookup hard: almost all the weight lands on <em>animal</em>. High
+  temperature flattens it into a plain average. The scale factor <code>1/√d_k</code> in the paper
+  is a fixed temperature, chosen so the softmax starts out in the useful middle range.</p>
+
+  <h3>Why the √d<sub>k</sub> matters</h3>
+  <p>The paper only gives this one sentence of motivation: large dot products push the softmax
+  into regions where its gradients are tiny.<sup><a href="#ref-1">1</a></sup> I wanted to see it.
+  Below, the same eight underlying scores are scaled the way dot products scale with dimension.</p>
+
+  <div id="w-scale"></div>
+
+  <p>With scaling off and <code>d_k</code> large, one bar takes everything. A softmax that is
+  already one-hot has almost no gradient, so the model would start training stuck. With scaling
+  on, the weights do not depend on <code>d_k</code> at all.</p>
+
+  <h2>Multi-head attention</h2>
+  <p>One attention pattern per layer is limiting. A word might want to look at its subject for
+  one reason and at the previous word for another. So the model runs <var>h</var> attentions in
+  parallel, each with its own projections, and concatenates the results.</p>
+  <p>In the base model <code>d_model = 512</code> and <code>h = 8</code>, so each head works in
+  <code>d_k = d_v = 64</code> dimensions. The total cost is about the same as one full-size head.</p>
+
+  <h2>Putting word order back</h2>
+  <p>Attention has no idea what order the tokens are in. Shuffle the input and the outputs just
+  shuffle the same way. So position has to be added to the input. The paper adds a fixed vector
+  to each embedding, built from sines and cosines at different frequencies:</p>
+  <p class="eq">PE(pos, 2i) = sin( pos / 10000<sup>2i/d</sup> ) <br>PE(pos, 2i+1) = cos( pos / 10000<sup>2i/d</sup> )</p>
+  <p>Each pair of dimensions is a clock hand turning at its own speed. The first pairs spin fast
+  and tell neighbouring positions apart. The last pairs barely move and separate positions that
+  are far away. Pick a pair and drag the position:</p>
+
+  <div id="w-pe"></div>
+
+  <p>The wavelengths run from 2π up to about 10000 · 2π. I used <code>d = 64</code> here so the
+  slider is easier to read. The paper uses 512.</p>
+
+  <h3>Why sinusoids and not something simpler</h3>
+  <p>The authors' reason is that a shift by a fixed offset <var>k</var> is a linear map of the
+  encoding (a rotation of each sin/cos pair), so the model can learn to attend by relative
+  position. One consequence I could check: the similarity between the encodings of two positions
+  depends only on how far apart they are, not on where they are.</p>
+
+  <div id="w-sim"></div>
+
+  <p>Move <em>position</em> and the two curves change, but the similarity readout does not. Move
+  <em>offset</em> and it drops off, quickly at first. They also tried learned position embeddings
+  and got nearly identical results. They kept the sinusoids hoping they would extrapolate to
+  longer sequences.</p>
+
+  <h2>The rest of the architecture</h2>
+  <ul>
+    <li><strong>Encoder:</strong> 6 identical layers. Each is self-attention, then a small
+    feed-forward network (512 → 2048 → 512) applied to every position separately.</li>
+    <li><strong>Decoder:</strong> 6 layers with a third sub-layer in the middle that attends over
+    the encoder output. Its self-attention is masked so it can't look ahead.</li>
+    <li><strong>Residuals and layer norm:</strong> every sub-layer is wrapped as
+    <code>LayerNorm(x + Sublayer(x))</code>. This is the same skip-connection idea as ResNet.</li>
+  </ul>
+
+  <h3>Why this beats recurrence on paper</h3>
+  <p>This table from the paper is the argument in one place. <var>n</var> is sequence length,
+  <var>d</var> is the model dimension, <var>k</var> is the kernel width.</p>
+  <table>
+    <thead>
+      <tr><th>Layer type</th><th>Cost per layer</th><th>Sequential steps</th><th>Longest path</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Self-attention</td><td>O(n² · d)</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Recurrent</td><td>O(n · d²)</td><td>O(n)</td><td>O(n)</td></tr>
+      <tr><td>Convolutional</td><td>O(k · n · d²)</td><td>O(1)</td><td>O(log<sub>k</sub> n)</td></tr>
+    </tbody>
+  </table>
+  <p>The catch is the n². Attention compares every token with every other token, so cost grows
+  with the square of the length. For sentences that is cheap. For very long inputs it is the main
+  thing later work has to deal with.</p>
+
+  <h2>Training detail I liked: the warmup schedule</h2>
+  <p>The learning rate rises linearly for the first <code>warmup</code> steps, then decays with
+  the inverse square root of the step number. The paper used 4000 warmup steps.</p>
+  <p class="eq">lr = d<sub>model</sub><sup>−0.5</sup> · min( step<sup>−0.5</sup>, step · warmup<sup>−1.5</sup> )</p>
+
+  <div id="w-lr"></div>
+
+  <p>My understanding of why: early on the weights are random and Adam's running estimates are
+  noisy, so big steps do damage. A shorter warmup gives a higher peak, because the two branches
+  meet at <code>step = warmup</code>.</p>
+
+  <h2>Results</h2>
+  <ul>
+    <li>WMT 2014 English to German: <strong>28.4 BLEU</strong> with the big model, more than 2 BLEU
+    above the previous best, including ensembles.</li>
+    <li>WMT 2014 English to French: <strong>41.8 BLEU</strong>, a new single-model best.</li>
+    <li>The big model trained for 3.5 days on 8 GPUs. The base model took about 12 hours.</li>
+  </ul>
+
+  <h2>What I'm still unsure about</h2>
+  <ul>
+    <li>The "variance of the dot product is <code>d_k</code>" argument assumes independent
+    components. Learned queries and keys are not independent. How well does it hold after training?</li>
+    <li>Why does the feed-forward layer need to be 4× wider than the model? The paper does not say.</li>
+    <li>How much of the result is the architecture and how much is the training recipe (warmup,
+    label smoothing, dropout)?</li>
+  </ul>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li id="ref-1">Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017. Section 3.2.1
+    for the scaling argument, Table 1 for the complexity comparison, Section 5.3 for the schedule.
+    <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">arXiv:1706.03762</a></li>
+    <li id="ref-2">Bahdanau, Cho, Bengio, <em>Neural Machine Translation by Jointly Learning to Align
+    and Translate</em>, 2014. Where attention on top of an RNN comes from.
+    <a href="https://arxiv.org/abs/1409.0473" target="_blank" rel="noopener">arXiv:1409.0473</a></li>
+  </ol>
+</article>
+
+<script>
+(function () {
+  function softmax(xs) {
+    var m = Math.max.apply(null, xs);
+    var e = xs.map(function (x) { return Math.exp(x - m); });
+    var s = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (x) { return x / s; });
+  }
+  function entropy(ws) {
+    return -ws.reduce(function (a, w) { return a + (w > 0 ? w * Math.log2(w) : 0); }, 0);
+  }
+
+  /* ---- 1. temperature ---- */
+  var words  = ['The', 'animal', "didn't", 'cross', 'the', 'street', 'because', 'it', 'was', 'too', 'tired'];
+  var scores = [0.2, 3.1, 0.4, 0.6, 0.1, 1.9, 0.3, 1.2, 0.2, 0.3, 1.5];   // invented for illustration
+  Note.bars('#w-temp', {
+    title: 'Attention weights for the query "it"',
+    y: [0, 1], yLabel: 'weight',
+    params: [{ name: 'T', label: 'Temperature T', min: 0.1, max: 4, step: 0.05, value: 1 }],
+    bars: function (p) {
+      var w = softmax(scores.map(function (s) { return s / p.T; }));
+      return words.map(function (t, i) { return { label: t, value: w[i], muted: w[i] < 0.08 }; });
+    },
+    readout: function (p) {
+      var w = softmax(scores.map(function (s) { return s / p.T; }));
+      return 'top weight <b>' + Math.max.apply(null, w).toFixed(2) + '</b> · entropy <b>' +
+             entropy(w).toFixed(2) + '</b> of ' + Math.log2(w.length).toFixed(2) + ' bits';
+    },
+    caption: 'softmax(scores / T). The scores are made up; only the shape of the effect is real.'
+  });
+
+  /* ---- 2. sqrt(d_k) scaling ---- */
+  var z = [1.3, -0.4, 0.7, -1.1, 0.2, 1.8, -0.9, 0.5];   // stand-ins for unit-variance scores
+  Note.bars('#w-scale', {
+    title: 'Softmax of dot products as d_k grows',
+    y: [0, 1], yLabel: 'weight',
+    params: [
+      { name: 'dk', label: 'd_k', min: 1, max: 512, step: 1, value: 64 },
+      { name: 'on', label: 'Divide by √d_k', min: 0, max: 1, step: 1, value: 0,
+        format: function (v) { return v ? 'on' : 'off'; } }
+    ],
+    bars: function (p) {
+      var k = p.on ? 1 : Math.sqrt(p.dk);
+      var w = softmax(z.map(function (v) { return v * k; }));
+      return w.map(function (v, i) { return { label: 'key ' + (i + 1), value: v, muted: v < 0.02 }; });
+    },
+    readout: function (p) {
+      var k = p.on ? 1 : Math.sqrt(p.dk);
+      var w = softmax(z.map(function (v) { return v * k; }));
+      return 'scores have std ≈ <b>' + k.toFixed(1) + '</b> · top weight <b>' + Math.max.apply(null, w).toFixed(3) + '</b>';
+    },
+    caption: 'Unscaled, the scores are multiplied by √d_k, which is how the dot product of two random d_k-dimensional vectors grows.'
+  });
+
+  /* ---- 3. positional encoding waves ---- */
+  var D = 64;
+  function freq(i, d) { return 1 / Math.pow(10000, 2 * i / d); }
+  Note.plot('#w-pe', {
+    title: 'One sin/cos pair of the positional encoding (d = 64)',
+    x: [0, 100], y: [-1.15, 1.15], xLabel: 'position', yLabel: 'value', samples: 500,
+    params: [
+      { name: 'i', label: 'Dimension pair i', min: 0, max: 31, step: 1, value: 6 },
+      { name: 'pos', label: 'Position', min: 0, max: 100, step: 1, value: 20 }
+    ],
+    series: [
+      { label: 'sin  (dimension 2i)',   fn: function (x, p) { return Math.sin(x * freq(p.i, D)); } },
+      { label: 'cos  (dimension 2i+1)', fn: function (x, p) { return Math.cos(x * freq(p.i, D)); } }
+    ],
+    marks: function (p) {
+      var a = p.pos * freq(p.i, D);
+      return [{ x: p.pos, y: Math.sin(a), color: 0 }, { x: p.pos, y: Math.cos(a), color: 1, guide: false }];
+    },
+    readout: function (p) {
+      var w = freq(p.i, D), a = p.pos * w, wl = 2 * Math.PI / w;
+      return 'wavelength <b>' + (wl < 1000 ? wl.toFixed(1) : Math.round(wl).toLocaleString('en-US')) + '</b> positions · PE(' + p.pos + ') = (<b>' +
+             Math.sin(a).toFixed(3) + '</b>, <b>' + Math.cos(a).toFixed(3) + '</b>)';
+    }
+  });
+
+  /* ---- 4. encoding of two positions, and their similarity ---- */
+  // the sin half of the encoding: one value per dimension pair
+  function peSin(pos, d) {
+    var out = [];
+    for (var i = 0; i < d / 2; i++) out.push([i, Math.sin(pos * freq(i, d))]);
+    return out;
+  }
+  Note.plot('#w-sim', {
+    title: 'The encoding at two positions (sin dimensions, d = 64)',
+    x: [0, 31], y: [-1.15, 1.15], xLabel: 'dimension pair i', yLabel: 'value',
+    params: [
+      { name: 'pos', label: 'Position', min: 0, max: 200, step: 1, value: 10 },
+      { name: 'k', label: 'Offset k', min: 0, max: 60, step: 1, value: 3 }
+    ],
+    series: function (p) {
+      return [
+        { label: 'PE(pos)', points: peSin(p.pos, D) },
+        { label: 'PE(pos + k)', points: peSin(p.pos + p.k, D), dash: true }
+      ];
+    },
+    readout: function (p) {
+      var s = 0;
+      for (var i = 0; i < D / 2; i++) s += Math.cos(p.k * freq(i, D));
+      return 'cosine similarity of the two full vectors: <b>' + (s / (D / 2)).toFixed(3) + '</b> (depends only on k)';
+    },
+    caption: 'Fast dimensions on the left disagree after a small shift. Slow dimensions on the right barely notice it.'
+  });
+
+  /* ---- 5. learning-rate schedule ---- */
+  Note.plot('#w-lr', {
+    title: 'Learning rate over training',
+    x: [0, 100000], y: 'auto', xLabel: 'training step', yLabel: 'learning rate', samples: 400,
+    params: [
+      { name: 'warm', label: 'Warmup steps', min: 1000, max: 16000, step: 500, value: 4000,
+        format: function (v) { return v.toLocaleString('en-US'); } },
+      { name: 'd', label: 'd_model', min: 128, max: 1024, step: 64, value: 512 }
+    ],
+    series: [{
+      label: 'lr',
+      fn: function (x, p) { var s = Math.max(x, 1); return Math.pow(p.d, -0.5) * Math.min(Math.pow(s, -0.5), s * Math.pow(p.warm, -1.5)); }
+    }],
+    marks: function (p) { return [{ x: p.warm, y: Math.pow(p.d * p.warm, -0.5), label: 'peak' }]; },
+    readout: function (p) {
+      return 'peak <b>' + Math.pow(p.d * p.warm, -0.5).toExponential(2) + '</b> at step <b>' + p.warm.toLocaleString('en-US') + '</b>';
+    }
+  });
+})();
+</script>
+</body>
+</html>

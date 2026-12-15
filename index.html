@@ -3,16 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Justin Jiang — Software Engineer</title>
-<meta name="description" content="Justin Jiang — software engineer studying CS & Computer Engineering at USC. Most recently at Shopify; previously Hemut (YC X25), Deloitte, and Yale Astrophysics.">
-<meta property="og:title" content="Justin Jiang — Software Engineer">
-<meta property="og:description" content="USC engineer. Most recently Shopify; previously Hemut (YC X25), Deloitte, Yale Astrophysics.">
+<title>Justin Jiang | Software Engineer</title>
+<meta name="description" content="Justin Jiang is a software engineer and USC Computer Engineering and Computer Science student focused on performance: fast backend systems and ML models running on real hardware.">
+<meta property="og:title" content="Justin Jiang | Software Engineer">
+<meta property="og:description" content="Justin Jiang is a software engineer and USC Computer Engineering and Computer Science student focused on performance: fast backend systems and ML models running on real hardware.">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Justin Jiang | Software Engineer">
+<meta name="twitter:description" content="Justin Jiang is a software engineer and USC Computer Engineering and Computer Science student focused on performance: fast backend systems and ML models running on real hardware.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88' font-family='Georgia,serif' font-weight='700' fill='%23111'>J</text></svg>">
 <style>
 /* ============================================================
-   JUSTIN JIANG — minimalist front page
+   JUSTIN JIANG: minimalist front page
    clean · legible · near-zero motion
    ============================================================ */
 :root{
@@ -43,12 +46,65 @@ a:hover{text-decoration:underline;text-underline-offset:2px}
 /* ---------- two-column shell ---------- */
 .layout{
   display:grid;grid-template-columns:300px 1fr;gap:72px;
-  padding:64px 0 56px;align-items:start;
+  padding:64px 64px 56px;align-items:start;
+  /* same 1180px column as before on wide screens, but keeps its side gutters
+     once the window gets narrower than that */
+  max-width:calc(var(--maxw) + 128px);
 }
 @media (max-width:880px){
   .wrap{padding:0 32px}
-  .layout{grid-template-columns:1fr;gap:36px;padding:44px 0 40px}
+  .layout{grid-template-columns:1fr;gap:36px;padding:72px 32px 40px}
 }
+@media (max-width:520px){
+  .layout{padding-left:24px;padding-right:24px}
+}
+
+/* ---------- section nav (top right) ---------- */
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+}
+.topnav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border-bottom:1px solid transparent;transition:border-color .2s ease;
+}
+.topnav.is-stuck{border-bottom-color:var(--line)}
+.topnav ul{
+  list-style:none;display:flex;gap:6px;
+  max-width:calc(var(--maxw) + 128px);margin:0 auto;padding:0 56px;
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.topnav ul::-webkit-scrollbar{display:none}
+.topnav li:first-child{margin-left:auto}
+.topnav a{
+  display:block;padding:12px 8px 11px;white-space:nowrap;
+  font-size:.8rem;line-height:20px;font-weight:500;color:var(--muted);
+  transition:color .15s ease;
+}
+.topnav a:hover{color:var(--accent);text-decoration:none}
+.topnav a[aria-current]{color:var(--ink)}
+.topnav a:focus-visible{outline:2px solid var(--accent);outline-offset:-6px;border-radius:10px}
+@media (max-width:880px){
+  .topnav ul{padding:0 24px}
+}
+@media (max-width:520px){
+  .topnav ul{padding:0 16px}
+}
+@media (max-width:620px){
+  /* one swipeable row; an edge fades only while there is more to swipe that way */
+  .topnav ul{
+    --fl:0px;--fr:0px;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);
+            mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .topnav,.topnav a{transition:none}
+}
+/* anchors land just below the nav, with the section rule tucked under its edge */
+h2[id]{scroll-margin-top:72px}
+#learning{scroll-margin-top:43px}
 
 /* ---------- intro fade (single, subtle, opt-out) ---------- */
 .fade{opacity:0;transform:translateY(8px);animation:rise .6s ease forwards}
@@ -58,31 +114,30 @@ a:hover{text-decoration:underline;text-underline-offset:2px}
 }
 
 /* ---------- left sidebar ---------- */
-.side{position:sticky;top:48px}
+.side{position:sticky;top:64px}
 @media (max-width:880px){.side{position:static}}
 .name{
   font-size:2.1rem;line-height:1.1;letter-spacing:-.02em;
   color:var(--ink);font-weight:700;
 }
 .role{margin-top:6px;font-size:1rem;color:var(--muted);font-weight:500}
+.tagline{margin-top:10px;font-size:.95rem;line-height:1.5;color:var(--ink);font-weight:500;text-wrap:balance}
 .lede{margin-top:18px;color:var(--body);font-size:.95rem;line-height:1.6}
+.lede.open{margin-top:12px;color:var(--ink);text-wrap:balance}
 .lede strong{color:var(--ink);font-weight:600}
 .contact{
   margin-top:20px;display:flex;flex-direction:column;gap:5px;
   font-size:.9rem;
 }
+/* single-column (mobile) layout: links sit in a wrapping row so they stay on the first screen */
+@media (max-width:880px){.contact{flex-direction:row;flex-wrap:wrap;gap:4px 16px}}
 .contact a, .contact span{color:var(--muted)}
 .contact a:hover{color:var(--accent)}
 .side .themes-block{
   margin-top:26px;padding-top:20px;border-top:1px solid var(--line);
   font-size:.78rem;line-height:1.6;color:var(--faint);
 }
-.side .themes-block p{margin-bottom:10px}
-.side .themes{display:flex;flex-direction:column;gap:6px}
-.side .themes a{color:var(--muted);font-weight:500;width:fit-content}
-.side .themes a:hover{color:var(--accent);text-decoration:none}
-.side .themes a small{color:var(--faint);font-weight:400}
-.side .copy{margin-top:18px;color:var(--faint);font-size:.76rem}
+.side .copy{margin-top:0;color:var(--faint);font-size:.76rem}
 
 /* ---------- content column ---------- */
 .content{min-width:0}
@@ -149,6 +204,59 @@ section:first-child{padding-top:0;border-top:0}
 .edu .course{margin-top:12px;font-size:.88rem;color:var(--body);line-height:1.55}
 .edu .course b{color:var(--ink);font-weight:600}
 
+/* ---------- self learning: the vault graph ---------- */
+.learn-intro{font-size:.92rem;line-height:1.6;max-width:66ch}
+.vault-graph{
+  margin-top:18px;height:clamp(380px,46vw,480px);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  transition:border-color .2s ease;
+  /* graph.js reads every colour from these */
+  --vg-bg:#ffffff;            /* also the halo that keeps labels readable over links */
+  --vg-node:#18181b;
+  --vg-node-draft:#a1a1aa;
+  --vg-node-active:#2563eb;
+  --vg-edge:#d4d4d8;
+  --vg-edge-active:#93b4f8;
+  --vg-label:#18181b;
+  --vg-label-dim:#71717a;
+  --vg-accent:#2563eb;
+  --vg-ring:rgba(37,99,235,.14);
+  --vg-font-size:11.5;
+  --vg-tip-border:#e4e4e7;
+  --vg-tip-radius:10px;
+}
+.vault-graph.vg-over-node,.vault-graph:focus-within{border-color:#c7d6fb}
+.vault-graph .vg-tip{
+  padding:11px 13px;color:var(--body);
+  box-shadow:0 6px 20px rgba(24,24,27,.06);
+}
+.vault-graph .vg-tip-title{color:var(--ink);letter-spacing:-.01em}
+.vault-graph .vg-tip-meta{color:var(--muted)}
+.vault-graph .vg-tag{color:var(--muted);border-color:var(--line);padding:1px 8px}
+.vault-graph .vg-tip-tags{margin-top:9px;gap:5px}
+.vault-graph .vg-tip-sum{margin-top:9px;font-size:.76rem;line-height:1.5}
+.vault-graph noscript{
+  display:flex;height:100%;align-items:center;justify-content:center;
+  font-size:.82rem;color:var(--muted);
+}
+.learn-foot{
+  margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;
+  gap:6px 24px;font-size:.8rem;line-height:1.5;color:var(--muted);
+}
+#learning .touch{display:none}
+@media (hover:none){
+  #learning .mouse{display:none}
+  #learning .touch{display:inline}
+}
+.learn-legend{list-style:none;display:flex;gap:16px}
+.learn-legend li{display:flex;align-items:center;gap:7px}
+.learn-legend i{
+  width:9px;height:9px;border-radius:50%;flex:none;
+  background:var(--ink);border:1.5px solid var(--ink);
+}
+.learn-legend i.draft{background:none;border-color:var(--faint)}
+@media (prefers-reduced-motion:reduce){.vault-graph{transition:none}}
+
 /* ---------- photos ---------- */
 .gallery{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;
@@ -199,6 +307,18 @@ body.lb-open{overflow:hidden}
 </head>
 <body>
 
+<!-- ============ SECTION NAV ============ -->
+<nav class="topnav" id="topnav" aria-label="Sections">
+  <ul>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#learning">Self Learning</a></li>
+    <li><a href="#writing">Writing</a></li>
+    <li><a href="#offline">Offline</a></li>
+  </ul>
+</nav>
 
 <main class="wrap layout">
 
@@ -206,12 +326,18 @@ body.lb-open{overflow:hidden}
   <aside class="side fade">
     <h1 class="name">Justin Jiang</h1>
     <p class="role">Software Engineer</p>
+    <p class="tagline">I build fast, reliable systems, with a focus on performance for ML and hardware.</p>
     <p class="lede">
-      CS &amp; Computer Engineering at <strong>USC</strong> — Presidential Scholar,
-      class of 2028. Most recently built channel-platform infrastructure at <strong>Shopify</strong>;
-      previously <strong>Hemut&nbsp;(YC&nbsp;X25)</strong>, <strong>Deloitte</strong>,
+      CS and Computer Engineering student at <strong>USC</strong> (Presidential Scholar,
+      class of 2028). I like making systems fast. Most recently I built channel-platform
+      infrastructure at <strong>Shopify</strong>, where I cut a product feed path's p99 latency
+      by <b>34x</b> with zero merchant-facing regressions. On the side I run fine-tuned robot
+      policies on a desk arm I built, and I'm working on making them run faster on real
+      hardware. Previously at <strong>Hemut&nbsp;(YC&nbsp;X25)</strong>, <strong>Deloitte</strong>,
       and <strong>Yale Astrophysics</strong>.
     </p>
+    <!-- [JUSTIN] optional timeframe, e.g. "for 2027 and 2028". Left out by default. -->
+    <p class="lede open">Open to software engineering roles, especially infrastructure, systems, and ML performance.</p>
     <nav class="contact" aria-label="Contact">
       <a href="mailto:justinjiang641@gmail.com">justinjiang641@gmail.com</a>
       <a href="https://github.com/justinjiang37" target="_blank" rel="noopener">GitHub</a>
@@ -221,15 +347,6 @@ body.lb-open{overflow:hidden}
       <span>(213)&nbsp;994-1612</span>
     </nav>
     <div class="themes-block">
-      <p>I love experimenting with the creativity of leading AI models. Each of these is an
-      alternate theme for this same home page, designed start-to-finish by a different AI —
-      and each one riffs on something I'm personally into, whether a hobby or a chapter of
-      my life:</p>
-      <div class="themes">
-        <a href="cosmos.html">Cosmos <small>— my astrophysics research</small></a>
-        <a href="cockpit.html">Cockpit <small>— flying</small></a>
-        <a href="music.html">Music <small>— hip-hop &amp; making beats</small></a>
-      </div>
       <p class="copy">© 2026 Justin Jiang</p>
     </div>
   </aside>
@@ -246,11 +363,12 @@ body.lb-open{overflow:hidden}
       <div>
         <h3>Shopify</h3>
         <p class="sub">Software Engineering Intern · Channel Platforms</p>
-        <p>Built infrastructure that powers Shopify’s merchant presence across external
-        sales channels and the broader commerce ecosystem.</p>
-        <p>Moved Product Feed onto a faster GraphQL resolver, making it 34x faster at p99 with zero merchant-facing regressions.</p>
-        <p>Also pitched and prototyped an ML tool that spots when a merchant has split one product across multiple listings, and helped merchants show up better in AI shopping agents.</p>
-        <p class="stack">GraphQL · BigQuery · Machine Learning</p>
+        <!-- [JUSTIN] Absolute latency numbers and daily request count are internal metrics,
+             intentionally left out. Add them only if you are comfortable publishing them. -->
+        <p>Migrated Product Feed to a faster GraphQL resolver: <b>34x p99 latency speedup</b> with no merchant-facing regressions.</p>
+        <p>Built a shadow verifier that compared old and new resolver output on live traffic to prove parity before cutover, with a BigQuery-backed dashboard.</p>
+        <p>Prototyped an ML tool that detects products split across multiple listings, and worked on merchant visibility in AI shopping agents.</p>
+        <p class="stack">GraphQL · BigQuery · Performance · Machine Learning</p>
       </div>
     </div>
 
@@ -259,8 +377,8 @@ body.lb-open{overflow:hidden}
       <div>
         <h3>Hemut <span class="at">· YC X25</span></h3>
         <p class="sub">Software Engineering Intern</p>
-        <p>Built bulk bidding for the freight marketplace, so operators could bid on many loads at once instead of one at a time — 4x faster turnaround.</p>
-        <p>Added CRM endpoints that cut out redundant database queries and took API responses from 800ms to 500ms.</p>
+        <p>Built bulk bidding for the freight marketplace, so operators could bid on many loads at once instead of one at a time, for <b>4x faster</b> turnaround.</p>
+        <p>Added CRM endpoints that cut out redundant database queries and took API responses from <b>800ms to 500ms</b>.</p>
         <p class="stack">TypeScript · PostgreSQL · AWS RDS</p>
       </div>
     </div>
@@ -271,7 +389,7 @@ body.lb-open{overflow:hidden}
         <h3>Deloitte</h3>
         <p class="sub">Software Engineering Intern · Discovery I</p>
         <p>Streamlined a nonprofit client’s donor-data workflow with Python and REST
-        integrations — 30% less manual entry, ~$500K saved per year.</p>
+        integrations: <b>30% less manual entry, ~$500K saved per year</b>.</p>
         <p>Evaluated software &amp; cloud infrastructure of acquisition targets to advise
         on technology-driven M&amp;A strategy.</p>
         <p class="stack">Python · REST APIs · Cloud Due Diligence</p>
@@ -287,56 +405,33 @@ body.lb-open{overflow:hidden}
         observations from 5 telescopes across 7 epochs, with Faster R-CNN supernova
         classification and isochrone fitting.</p>
         <p>Modeled supernova light curves to a 394&nbsp;±&nbsp;38&nbsp;Mpc cosmological
-        distance —
+        distance, and
         <a href="https://doi.org/10.1007/s10509-023-04250-x" target="_blank" rel="noopener">co-authored a peer-reviewed publication</a>.</p>
         <p class="stack">Python · PyTorch · Computer Vision</p>
       </div>
     </div>
   </section>
 
-  <!-- ============ PROJECTS ============ -->
+  <!-- ============ SELECTED PROJECTS ============ -->
   <section aria-labelledby="projects">
-    <h2 class="label" id="projects">Projects</h2>
+    <h2 class="label" id="projects">Selected projects</h2>
     <div class="cards">
-
-      <div class="card">
-        <p class="when">2026 – Present · Lavalab Winner</p>
-        <h3>Valkyrie <a href="https://tryvalkyrie.com/" target="_blank" rel="noopener">↗</a></h3>
-        <p class="sub">Co-founder / Developer</p>
-        <p>Equine health monitoring app that watches a Ring camera feed through a Qwen
-        vision model to catch early signs of colic in horses and alert owners in real time.
-        Won USC’s Lavalab accelerator ($1.5K); now working with the Amazon Ring team to
-        launch on the Ring App Store.</p>
-        <p class="stack">React Native · Supabase · Qwen VLM · Ring API</p>
-      </div>
 
       <div class="card">
         <p class="when">2026 – Present · In Progress</p>
         <h3>SO-101 Robot Arm <a href="https://x.com/Jjiang37/status/2113508758899068984" target="_blank" rel="noopener">↗</a></h3>
         <p class="sub">Robot Learning · Hardware Build</p>
-        <p>A 6-DOF desktop robot arm I'm building to learn robot foundation models end to
-        end. 3D printed and assembled a leader and follower arm with 12 serial bus servos and
-        two cameras, then calibrated both and got teleoperation running at a steady
-        <b>60&nbsp;Hz</b>.</p>
-        <p>Along the way, fixed an encoder wraparound bug caused by a bad calibration pose,
-        and camera frame drops from two uncompressed video streams saturating USB, solved by
-        switching to MJPG. Next up: collecting demonstrations and fine-tuning a
-        vision-language-action model.</p>
-        <p class="stack">Python · LeRobot · Feetech Servos · OpenCV · 3D Printing</p>
-      </div>
-
-      <div class="card">
-        <p class="when">2026 · Verilog / FPGA</p>
-        <h3>Rhythm Hero</h3>
-        <p class="sub">Hardware Rhythm Game</p>
-        <p>A complete rhythm game built in pure Verilog on a Nexys&nbsp;A7 (Artix-7) FPGA —
-        no soft-core CPU, no OS, just custom digital logic. Full VGA pipeline plus a renderer
-        handling note falloff, hit detection, and scoring.</p>
-        <p>Wrote a from-scratch SPI master to stream audio out of QSPI flash, decoupling
-        reader and playback with a width-converting FIFO. Verified modules against Verilog
-        testbenches, closed timing with clock constraints and critical-path fixes, and handled
-        clock-domain crossing across the SPI, pixel, and system clocks.</p>
-        <p class="stack">Verilog · Artix-7 FPGA · VGA · SPI · FIFO &amp; CDC</p>
+        <!-- TODO: add link to fine-tuned checkpoint https://huggingface.co/jjiang37/pi05_so101_watch_to_charger
+             once the repo is public (returned 401 on 2026-11-24). -->
+        <!-- TODO: add camera-to-motor latency breakdown and Jetson results when available. -->
+        <p>A 6-DOF desktop robot arm I 3D printed and built to learn robot foundation models.
+        I recorded my own demonstrations, fine-tuned SmolVLA and pi0.5 on rented GPUs (Modal),
+        and the arm now picks up my watch and places it on its charger on its own.
+        Teleoperation runs at a steady <b>60&nbsp;Hz</b>.</p>
+        <p>Along the way I fixed an encoder wraparound bug and a USB saturation issue by
+        switching the cameras to MJPG. Now: profiling the full camera-to-motor loop and
+        deploying the policy on an NVIDIA Jetson.</p>
+        <p class="stack">PyTorch · LeRobot · VLA · Modal</p>
       </div>
 
       <div class="card">
@@ -347,9 +442,49 @@ body.lb-open{overflow:hidden}
         unbounded virtual registers onto 7 physical registers via linear-scan register
         allocation over live intervals.</p>
         <p>Paired with a register-based bytecode virtual machine built on an explicit memory
-        layout and low-level execution model — 26 polymorphic opcodes, a stack, and exception
+        layout and low-level execution model: 26 polymorphic opcodes, a stack, and exception
         handling.</p>
         <p class="stack">C++ · Compilers · Register Allocation</p>
+      </div>
+
+      <div class="card">
+        <p class="when">2026 · Verilog / FPGA</p>
+        <h3>Rhythm Hero</h3>
+        <p class="sub">Hardware Rhythm Game</p>
+        <p>A complete rhythm game built in pure Verilog on a Nexys&nbsp;A7 (Artix-7) FPGA:
+        no soft-core CPU, no OS, just custom digital logic. Full VGA pipeline plus a renderer
+        handling note falloff, hit detection, and scoring.</p>
+        <p>Wrote a from-scratch SPI master to stream audio out of QSPI flash, decoupling
+        reader and playback with a width-converting FIFO. Verified modules against Verilog
+        testbenches, closed timing with clock constraints and critical-path fixes, and handled
+        clock-domain crossing across the SPI, pixel, and system clocks.</p>
+        <p class="stack">Verilog · Artix-7 FPGA · VGA · SPI · FIFO &amp; CDC</p>
+      </div>
+
+      <div class="card">
+        <p class="when">2026 – Present · Lavalab Winner</p>
+        <h3>Valkyrie <a href="https://tryvalkyrie.com/" target="_blank" rel="noopener">↗</a></h3>
+        <p class="sub">Co-founder / Developer</p>
+        <!-- [JUSTIN] Ring status: replaced "working with the Amazon Ring team to launch on the
+             Ring App Store" with your suggested neutral wording. Confirm it is accurate. -->
+        <p>Equine health monitoring app that watches a Ring camera feed through a Qwen
+        vision model to catch early signs of colic in horses and alert owners in real time.
+        It runs pose estimation and a vision-language model through a queue-based GPU
+        inference pipeline. Won USC’s Lavalab accelerator ($1.5K). Built in collaboration
+        with engineers on Ring's App Store team.</p>
+        <p class="stack">React Native · Supabase · Qwen VLM · Ring API</p>
+      </div>
+
+      <div class="card">
+        <p class="when">Spring 2025 · USC Makers</p>
+        <h3>ATE Ball</h3>
+        <p class="sub">Computer Vision Pool Table</p>
+        <p>A pool table that watches itself. An OpenCV and C++ pipeline detects the balls on
+        the felt, predicts where the cue ball will travel after the strike, and projects that
+        trajectory back down onto the table so the player can see the shot before taking it.</p>
+        <p>Runs the full detect → predict → project loop at <b>30&nbsp;FPS</b> (a ~33&nbsp;ms
+        budget per frame) while holding <b>over 90% accuracy</b> on predicted cue-ball paths.</p>
+        <p class="stack">OpenCV · C++ · Computer Vision · Projection Mapping</p>
       </div>
 
       <div class="card">
@@ -361,75 +496,76 @@ body.lb-open{overflow:hidden}
         see. Fusing the two lets the board hold a commanded path to
         <b>under 10&nbsp;cm</b> of accuracy while detecting and steering around obstacles in
         its way.</p>
-        <p>The interesting constraint is that both sensors are wrong in different ways — GPS
+        <p>The interesting constraint is that both sensors are wrong in different ways: GPS
         drifts and updates slowly, LiDAR is precise but only knows what's directly in front
         of it. The fusion layer is what turns two unreliable signals into one trustworthy
         estimate.</p>
         <p class="stack">LiDAR · GPS · Sensor Fusion · C++ · Embedded</p>
       </div>
 
-      <div class="card">
-        <p class="when">Spring 2025 · USC Makers</p>
-        <h3>ATE Ball</h3>
-        <p class="sub">Computer Vision Pool Table</p>
-        <p>A pool table that watches itself. An OpenCV and C++ pipeline detects the balls on
-        the felt, predicts where the cue ball will travel after the strike, and projects that
-        trajectory back down onto the table so the player can see the shot before taking it.</p>
-        <p>Runs the full detect → predict → project loop at <b>30&nbsp;FPS</b> — a ~33&nbsp;ms
-        budget per frame — while holding <b>over 90% accuracy</b> on predicted cue-ball paths.</p>
-        <p class="stack">OpenCV · C++ · Computer Vision · Projection Mapping</p>
-      </div>
+    </div>
+  </section>
 
-      <div class="card">
-        <p class="when">2025 · LA Hacks · 1st of 200</p>
+  <!-- ============ OTHER PROJECTS (compact rows) ============ -->
+  <section aria-labelledby="other-projects">
+    <h2 class="label" id="other-projects">Other projects</h2>
+
+    <div class="entry">
+      <div class="meta">2025 · LA Hacks<br>1st of 200</div>
+      <div>
         <h3>BREW <a href="https://devpost.com/software/brew-rojb0x" target="_blank" rel="noopener">↗</a></h3>
-        <p class="sub">Full-Stack Developer</p>
         <p>Agentic AI outreach tool that automates personalized cold outreach across email
         and messaging. Took 1st place ($1.75K) at LA Hacks 2025 and drew a 100+ person
         waitlist off the demo alone.</p>
         <p class="stack">Clado API · Gemini · Stagehand</p>
       </div>
+    </div>
 
-      <div class="card">
-        <p class="when">2024 · HackSC · Winner</p>
+    <div class="entry">
+      <div class="meta">2024 · HackSC<br>Track Winner</div>
+      <div>
         <h3>TempoRun <a href="https://devpost.com/software/temporun-7sj6r3" target="_blank" rel="noopener">↗</a></h3>
         <p>iOS app that builds personalized Spotify playlists from workout duration, pace,
         and BPM targets.</p>
         <p class="stack">iOS · Spotify API</p>
       </div>
+    </div>
 
-      <div class="card">
-        <p class="when">Multiplayer Game</p>
+    <div class="entry">
+      <div class="meta">Multiplayer Game</div>
+      <div>
         <h3>The Click <a href="https://www.youtube.com/playlist?list=PLvAO_Wm_nd9988h7dCTqAu7IBqUft2WCj" target="_blank" rel="noopener">↗</a></h3>
         <p>Multiplayer horror game with networked play and AI-driven enemy pathfinding.</p>
         <p class="stack">Unity · Photon · NavMesh AI</p>
       </div>
+    </div>
 
-      <div class="card">
-        <p class="when">Full-Stack</p>
+    <div class="entry">
+      <div class="meta">Full-Stack</div>
+      <div>
         <h3>OSSA <a href="https://open-source-analyzer.vercel.app/explore" target="_blank" rel="noopener">↗</a></h3>
-        <p>Open Source Software Analyzer — full-stack app that helps aspiring open-source
+        <p>Open Source Software Analyzer: a full-stack app that helps aspiring open-source
         contributors find the right project to work on.</p>
       </div>
-
     </div>
   </section>
 
   <!-- ============ SKILLS ============ -->
   <section aria-labelledby="skills">
     <h2 class="label" id="skills">Skills</h2>
+    <!-- TODO: add once used in a project: CUDA, TensorRT, ONNX, Jetson, Kubernetes, Rust -->
     <div class="cols">
       <div>
         <h4>Languages</h4>
-        <ul><li>Python</li><li>C++</li><li>C</li><li>Verilog</li><li>TypeScript</li><li>Java</li><li>SQL</li></ul>
+        <ul><li>C++</li><li>Python</li><li>C</li><li>Verilog</li><li>TypeScript</li><li>Java</li><li>SQL</li></ul>
       </div>
       <div>
-        <h4>Frameworks</h4>
-        <ul><li>React</li><li>Next.js</li><li>Node.js</li><li>React Native</li><li>OpenCV</li><li>Tailwind CSS</li></ul>
+        <h4>Systems &amp; ML</h4>
+        <ul><li>Linux</li><li>PyTorch</li><li>GPU inference (Modal)</li><li>FPGA / RTL</li><li>Docker</li><li>AWS</li><li>OpenCV</li></ul>
       </div>
       <div>
-        <h4>Infra &amp; Tools</h4>
-        <ul><li>FPGA / RTL</li><li>AWS</li><li>Docker</li><li>PostgreSQL</li><li>Linux</li><li>Git</li><li>REST APIs</li><li>GraphQL</li></ul>
+        <h4>Web &amp; Data</h4>
+        <ul><li>GraphQL</li><li>REST APIs</li><li>PostgreSQL</li><li>BigQuery</li><li>React</li><li>Next.js</li><li>Node.js</li><li>React Native</li><li>Tailwind CSS</li><li>Git</li></ul>
       </div>
     </div>
   </section>
@@ -438,13 +574,32 @@ body.lb-open{overflow:hidden}
   <section class="edu" aria-labelledby="education">
     <h2 class="label" id="education">Education</h2>
     <h3>University of Southern California</h3>
-    <p class="sub">B.S. Computer Engineering &amp; Computer Science · Minor in Business Finance</p>
+    <p class="sub">B.S. Computer Engineering &amp; Computer Science</p>
+    <p class="sub">M.S. Computer Engineering (progressive degree) · Expected May 2028</p>
     <p class="meta">Los Angeles, CA · Class of May 2028 · GPA 3.87 / 4.00</p>
-    <p class="meta">USC Presidential Scholar · Viterbi Dean’s List · LA Hacks 1st Place · HackSC 1st Place</p>
-    <p class="course"><b>Coursework:</b> Data Structures &amp; Algorithms · Algorithm Analysis ·
-    Machine Learning · Professional C++ · Object-Oriented Design · Software Engineering ·
-    Distributed Systems · Digital Circuits &amp; Design · Embedded Systems ·
-    Probability Theory · Trading &amp; Exchanges</p>
+    <p class="meta">USC Presidential Scholar · Viterbi Dean’s List · LA Hacks 1st Place · HackSC Track Winner</p>
+    <p class="course"><b>Coursework:</b> Distributed Systems · Embedded Systems ·
+    Data Structures &amp; Algorithms · Algorithm Analysis · Machine Learning ·
+    Trading &amp; Exchanges · Digital Circuits &amp; Design · Professional C++ ·
+    Object-Oriented Design · Software Engineering · Probability Theory</p>
+  </section>
+
+  <!-- ============ SELF LEARNING ============ -->
+  <!-- Papers live in learning/vault.js; each note is a page in learning/papers/. -->
+  <section id="learning" aria-labelledby="learning-h">
+    <h2 class="label" id="learning-h">Self Learning</h2>
+    <p class="learn-intro">I like to teach myself by reading research, old and new.
+    Explaining something in my own words is the best way I know to actually understand it,
+    so this is my vault: every paper I've worked through, explained the way I understand
+    it. <span class="mouse">Click</span><span class="touch">Tap</span> a node to read my notes.</p>
+    <div class="vault-graph" id="vault-graph"><noscript>The graph needs JavaScript to draw.</noscript></div>
+    <div class="learn-foot">
+      <p class="learn-hint"><span class="mouse">Drag to rearrange · click a node to open the notes</span><span class="touch">Drag to rearrange · tap a node to open the notes</span></p>
+      <ul class="learn-legend" aria-label="Legend">
+        <li><i></i>Notes written</li>
+        <li><i class="draft"></i>In progress</li>
+      </ul>
+    </div>
   </section>
 
   <!-- ============ WRITING ============ -->
@@ -544,6 +699,116 @@ body.lb-open{overflow:hidden}
       else if (!e.shiftKey && document.activeElement === lastF){ e.preventDefault(); first.focus(); }
     }
   });
+})();
+</script>
+
+<!-- ============ SELF LEARNING GRAPH ============ -->
+<script src="learning/vault.js"></script>
+<script src="learning/graph.js"></script>
+<script>
+(function(){
+  var host = document.getElementById('vault-graph');
+  if (!host || !window.VaultGraph || !window.VAULT) return;
+  window.vaultGraph = VaultGraph.mount(host, {
+    data:  window.VAULT,
+    theme: 'minimal',
+    base:  'learning/'
+  });
+})();
+</script>
+
+<!-- ============ SECTION NAV: stuck state + current section ============ -->
+<script>
+(function(){
+  var nav = document.getElementById('topnav');
+  if (!nav) return;
+  var row = nav.querySelector('ul');
+  var items = [].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){
+    var t = document.getElementById(a.getAttribute('href').slice(1));
+    return { a: a, sec: t && (t.closest ? t.closest('section') : t), on: false };
+  }).filter(function(it){ return it.sec; });
+  var current = null, locked = false, lockTimer = 0;
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setCurrent(it){
+    if (it === current) return;
+    if (current) current.a.removeAttribute('aria-current');
+    current = it;
+    if (!it) return;
+    it.a.setAttribute('aria-current', 'true');
+    // on narrow screens the row scrolls sideways: keep the current link in view
+    if (row.scrollWidth > row.clientWidth + 1 && row.scrollTo){
+      var li = it.a.parentNode;
+      row.scrollTo({
+        left: li.offsetLeft - (row.clientWidth - li.offsetWidth) / 2,
+        behavior: calm ? 'auto' : 'smooth'
+      });
+    }
+  }
+
+  function atBottom(){
+    var d = document.documentElement;
+    return window.innerHeight + window.pageYOffset >= d.scrollHeight - 2;
+  }
+
+  function pick(){
+    if (locked) return;
+    if (atBottom()) { setCurrent(items[items.length - 1]); return; }
+    for (var i = 0; i < items.length; i++){
+      if (items[i].on) { setCurrent(items[i]); return; }
+    }
+    // nothing crosses the reading line: we are above the first section
+    if (items[0].sec.getBoundingClientRect().top > 0) setCurrent(null);
+  }
+
+  // the "reading line" sits a third of the way down the viewport
+  if (window.IntersectionObserver){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        for (var i = 0; i < items.length; i++){
+          if (items[i].sec === en.target) items[i].on = en.isIntersecting;
+        }
+      });
+      pick();
+    }, { rootMargin: '-34% 0px -66% 0px', threshold: 0 });
+    items.forEach(function(it){ io.observe(it.sec); });
+  }
+
+  // a clicked link stays current until that scroll has finished
+  function unlock(){ locked = false; clearTimeout(lockTimer); }
+  items.forEach(function(it){
+    it.a.addEventListener('click', function(){
+      setCurrent(it);
+      locked = true;
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(unlock, 1200);
+    });
+  });
+  window.addEventListener('scrollend', unlock);
+
+  // how much of the (narrow-screen) link row is still off-screen at each edge
+  function edges(){
+    var max = row.scrollWidth - row.clientWidth, x = row.scrollLeft;
+    // the fade is as deep as what is hidden, up to 40px, so it eases in and out
+    row.style.setProperty('--fl', Math.max(0, Math.min(40, x)) + 'px');
+    row.style.setProperty('--fr', Math.max(0, Math.min(40, max - x)) + 'px');
+  }
+  row.addEventListener('scroll', edges, { passive: true });
+  window.addEventListener('resize', edges);
+  edges();
+
+  var ticking = false;
+  function onScroll(){
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){
+      ticking = false;
+      nav.classList.toggle('is-stuck', window.pageYOffset > 8);
+      if (!locked && atBottom()) setCurrent(items[items.length - 1]);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 })();
 </script>
 

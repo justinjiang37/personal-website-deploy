@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!-- ==========================================================================
+     NOTE TEMPLATE  —  copy this file to  learning/papers/<slug>.html
+
+     1. Change data-note-id on <body> to the id you used in ../vault.js.
+     2. Change the <title>.
+     3. Write your notes inside <article class="note">.
+
+     You do NOT write the header or footer. note.js builds them from the
+     paper's entry in vault.js: back link, title, authors, year, tags, status
+     badge, link to the original paper, and "Related in the vault".
+
+     The page picks up whichever theme the visitor came from (?theme=...).
+     Preview locally:  python3 -m http.server  then open
+       /learning/papers/<slug>.html?theme=minimal
+
+     Everything below is an example of one building block. Delete what you
+     don't need.
+     ========================================================================== -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Title · Notes · Justin Jiang</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88' font-family='Georgia,serif' font-weight='700' fill='%23111'>J</text></svg>">
+<!-- These three lines stay exactly as they are, in this order. -->
+<link rel="stylesheet" href="../note.css">
+<script src="../vault.js"></script>
+<script src="../note.js"></script>
+</head>
+<body data-note-id="CHANGE-ME">
+
+<article class="note">
+
+  <!-- Optional small marker line. Delete when the note is finished. -->
+  <p class="note-flag">Template. Copy this file and replace everything.</p>
+
+  <!-- ---------- headings and text ---------- -->
+  <h2>The problem</h2>
+  <p>What was broken or missing before this paper? Write it the way you would explain it to a
+  friend. Use <strong>bold</strong> for the terms that matter, <em>italics</em> for emphasis, and
+  <code>inline code</code> for names like <code>d_model</code>.</p>
+
+  <!-- ---------- key idea callout ---------- -->
+  <aside class="key">
+    <p>The one thing to remember from this paper, in two or three sentences.</p>
+  </aside>
+  <!-- A different label:  <aside class="key" data-label="Gotcha"> ... </aside> -->
+
+  <h2>How it works</h2>
+  <h3>A sub-section</h3>
+  <ul>
+    <li>A bullet list.</li>
+    <li>Another point.</li>
+  </ul>
+  <ol>
+    <li>Or a numbered list.</li>
+    <li>For things that happen in order.</li>
+  </ol>
+
+  <!-- ---------- displayed equation (plain HTML, use <sub> and <sup>) ---------- -->
+  <p class="eq">y = softmax( W x + b ) &nbsp;&nbsp; loss = − Σ<sub>i</sub> t<sub>i</sub> log y<sub>i</sub></p>
+
+  <!-- ---------- quote from the paper, with a citation ---------- -->
+  <blockquote>
+    <p>A sentence quoted from the paper that you want to remember.<sup><a href="#ref-1">1</a></sup></p>
+  </blockquote>
+
+  <!-- ---------- code block ---------- -->
+<pre><code>def forward(x):
+    return x + sublayer(norm(x))</code></pre>
+
+  <!-- ---------- figure (put images in learning/papers/img/) ---------- -->
+  <!--
+  <figure>
+    <img src="img/my-diagram.png" alt="Describe the diagram">
+    <figcaption>Figure 1. What the reader should notice.</figcaption>
+  </figure>
+  -->
+
+  <!-- ---------- table ---------- -->
+  <table>
+    <thead><tr><th>Model</th><th>Params</th><th>Score</th></tr></thead>
+    <tbody>
+      <tr><td>Baseline</td><td>25M</td><td>76.1</td></tr>
+      <tr><td>This paper</td><td>25M</td><td>78.3</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ---------- INTERACTIVE: line plot with a slider ----------
+       An empty element + one Note.plot call. Each entry in `params` becomes a
+       slider, and its value arrives in `p` (here p.a). Full options are
+       documented at the top of ../note.js. -->
+  <h2>Something to play with</h2>
+  <div id="demo-plot"></div>
+  <script>
+    Note.plot('#demo-plot', {
+      title: 'sin(a · x)',
+      x: [0, 10], y: [-1.2, 1.2], xLabel: 'x', yLabel: 'y',
+      params: [
+        { name: 'a', label: 'Frequency a', min: 0.5, max: 5, step: 0.1, value: 1 }
+      ],
+      series: [
+        { label: 'sin(a·x)', fn: function (x, p) { return Math.sin(p.a * x); } }
+      ],
+      readout: function (p) { return 'period = <b>' + (2 * Math.PI / p.a).toFixed(2) + '</b>'; },
+      caption: 'Drag the slider. The curve redraws live.'
+    });
+  </script>
+
+  <!-- ---------- INTERACTIVE: bar chart driven by a slider ---------- -->
+  <div id="demo-bars"></div>
+  <script>
+    Note.bars('#demo-bars', {
+      title: 'Softmax with temperature',
+      y: [0, 1],
+      params: [{ name: 'T', label: 'Temperature', min: 0.2, max: 3, step: 0.1, value: 1 }],
+      bars: function (p) {
+        var s = [2, 1, 0.2].map(function (v) { return Math.exp(v / p.T); });
+        var sum = s[0] + s[1] + s[2];
+        return [
+          { label: 'cat',  value: s[0] / sum },
+          { label: 'dog',  value: s[1] / sum },
+          { label: 'bird', value: s[2] / sum, muted: true }   // muted = greyed out
+        ];
+      }
+    });
+  </script>
+
+  <!-- ---------- INTERACTIVE: step-through explainer (no script needed) ----------
+       Each <section> is one step. data-title is the step's heading. -->
+  <div data-stepper="Optional title for the whole stepper">
+    <section data-title="First this happens">
+      <p>Any HTML goes in a step.</p>
+    </section>
+    <section data-title="Then this">
+      <p>The box stays as tall as the tallest step, so the page does not jump.</p>
+    </section>
+    <section data-title="And finally this">
+      <p>Arrow keys also move between steps.</p>
+    </section>
+  </div>
+
+  <!-- ---------- open questions ---------- -->
+  <h2>What I'm still unsure about</h2>
+  <ul>
+    <li>Questions you could not answer yet.</li>
+  </ul>
+
+  <!-- ---------- references (cite with <sup><a href="#ref-1">1</a></sup>) ---------- -->
+  <h2>References</h2>
+  <ol class="refs">
+    <li id="ref-1">Author et al., <em>Paper Title</em>, Venue Year.
+    <a href="https://arxiv.org/abs/0000.00000" target="_blank" rel="noopener">arXiv:0000.00000</a></li>
+  </ol>
+
+  <!-- For a paper you have not written up yet, the whole body can just be:
+  <div class="note-wip">
+    <strong>Notes in progress</strong>
+    I've read this one and I'm still writing it up.
+  </div>
+  -->
+
+</article>
+
+</body>
+</html>

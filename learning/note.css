@@ -1,0 +1,335 @@
+/* ============================================================================
+   learning/note.css  —  structure + typography for every notes page.
+
+   This file holds LAYOUT ONLY. Every colour and font is a CSS variable, set by
+   a skin in learning/themes/<theme>.css under  html[data-theme="<theme>"].
+   The defaults below are the "minimal" look, so a page still reads fine if a
+   skin fails to load.
+
+   SKIN VARIABLES
+     colour   --n-bg  --n-ink (headings)  --n-body  --n-muted  --n-faint
+              --n-line (hairlines)  --n-accent  --n-accent-soft (tinted border)
+              --n-surface (callouts, code, widgets)  --n-on-accent
+              --n-selection  --n-plot-1 … --n-plot-5 (chart series)
+              --n-label (small label text; falls back to --n-faint)
+              CONTRAST: --n-label (or --n-faint when a skin leaves --n-label
+              unset), --n-muted and --n-accent all colour small (about 11px)
+              label text: crumb, kicker, "Key idea", relation labels, step
+              counter. Each needs 4.5:1 against --n-bg and --n-surface.
+              --n-faint is otherwise decorative (list markers, plot guides).
+     type     --n-font  --n-font-head  --n-font-mono  --n-font-label
+              --n-font-plot (canvas text, defaults to --n-font)
+              --n-title-size  --n-head-weight  --n-head-tracking
+              --n-head-transform  --n-head-leading
+              --n-label-tracking  --n-label-transform  --n-label-weight
+     shape    --n-radius  --n-radius-sm  --n-maxw  --n-rule (section rule)
+
+   BUILDING BLOCKS (see papers/_template.html for all of them in use)
+     <article class="note">      the page column (header/footer are injected)
+     h2, h3, p, ul, ol, blockquote, code, pre, table, figure + figcaption
+     <aside class="key">         "key idea" callout
+     <p class="eq">              a displayed equation
+     <ol class="refs">           numbered references; cite with <sup><a href="#ref-1">1</a></sup>
+     <p class="note-flag">       small unobtrusive marker line
+     <p class="note-wip">        "notes in progress" placeholder
+     .nw, .nw-plot, .nw-bars, .nw-stepper   widgets built by note.js
+   ========================================================================== */
+
+:root{
+  --n-bg:#ffffff; --n-ink:#18181b; --n-body:#3f3f46; --n-muted:#71717a; --n-faint:#a1a1aa;
+  --n-line:#e4e4e7; --n-accent:#2563eb; --n-accent-soft:#c7d6fb; --n-surface:#fafafa;
+  --n-on-accent:#ffffff; --n-selection:rgba(37,99,235,.18);
+  --n-plot-1:var(--n-accent); --n-plot-2:#ea580c; --n-plot-3:#059669; --n-plot-4:#9333ea; --n-plot-5:var(--n-muted);
+  --n-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --n-font-head:var(--n-font);
+  --n-font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --n-font-label:var(--n-font);
+  --n-title-size:clamp(1.7rem,1.2rem + 2.2vw,2.1rem);
+  --n-head-weight:700; --n-head-tracking:-.02em; --n-head-transform:none; --n-head-leading:1.15;
+  --n-label-tracking:.14em; --n-label-transform:uppercase; --n-label-weight:600;
+  --n-radius:12px; --n-radius-sm:6px; --n-maxw:60ch;
+  --n-rule:1px solid var(--n-line);
+}
+
+/* no skin loaded: keep small labels readable. (Not on :root, or it would leak
+   into skins that leave --n-label unset and rely on their own --n-faint.) */
+html:not([data-theme]){--n-label:#71717a}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--n-bg)}
+body{
+  margin:0;background:var(--n-bg);color:var(--n-body);
+  font-family:var(--n-font);font-size:16px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-wrap:break-word;
+}
+::selection{background:var(--n-selection)}
+
+/* ---------- column ---------- */
+.note{
+  position:relative;z-index:1;
+  max-width:calc(var(--n-maxw) + 48px);margin:0 auto;padding:40px 24px 96px;
+}
+@media (max-width:520px){ .note{padding:28px 18px 72px} }
+.note > *{min-width:0}
+/* hide the body until note.js has added the header, so nothing jumps */
+html.note-js .note:not(:has(.note-head)){visibility:hidden}
+
+/* ---------- links ---------- */
+.note a{color:var(--n-accent);text-decoration:none}
+.note a:hover{text-decoration:underline;text-underline-offset:2px}
+.note a:focus-visible,.note button:focus-visible,.note input:focus-visible{
+  outline:2px solid var(--n-accent);outline-offset:3px;border-radius:4px;
+}
+
+/* ---------- header ---------- */
+.note-head{padding-bottom:28px;margin-bottom:32px;border-bottom:var(--n-rule)}
+.note-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin-bottom:44px;font-size:.88rem;
+}
+@media (max-width:520px){ .note-bar{margin-bottom:32px} }
+.note a.note-back{color:var(--n-muted);font-weight:500;display:inline-flex;gap:.4em;align-items:baseline}
+.note a.note-back:hover{color:var(--n-accent);text-decoration:none}
+.note-crumb,.note-kicker-label{
+  font-family:var(--n-font-label);font-size:.7rem;font-weight:var(--n-label-weight);
+  letter-spacing:var(--n-label-tracking);text-transform:var(--n-label-transform);color:var(--n-label,var(--n-faint));
+}
+.note .note-kicker{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.note-status{
+  font-family:var(--n-font-label);font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  line-height:1.5;padding:1px 8px;border-radius:999px;border:1px solid var(--n-line);color:var(--n-muted);
+}
+.note-status[data-status="done"]{color:var(--n-accent);border-color:var(--n-accent-soft)}
+.note-title{
+  margin:0;color:var(--n-ink);font-family:var(--n-font-head);font-size:var(--n-title-size);
+  font-weight:var(--n-head-weight);letter-spacing:var(--n-head-tracking);
+  line-height:var(--n-head-leading);text-transform:var(--n-head-transform);text-wrap:balance;
+}
+.note .note-meta{margin:12px 0 0;color:var(--n-muted);font-size:.92rem;line-height:1.55}
+.note .note-summary{margin:14px 0 0;color:var(--n-body);font-size:1.02rem;line-height:1.6}
+.note-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:18px}
+.note .note-tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.note .note-tag{
+  margin:0;  font-family:var(--n-font-label);font-size:.72rem;line-height:1.5;color:var(--n-muted);
+  padding:1px 9px;border:1px solid var(--n-line);border-radius:999px;
+}
+.note-source{font-size:.88rem;font-weight:500;margin-left:auto}
+@media (max-width:520px){ .note-source{margin-left:0} }
+
+/* ---------- body typography ---------- */
+.note h2{
+  margin:2.4em 0 .6em;color:var(--n-ink);font-family:var(--n-font-head);
+  font-size:1.32rem;font-weight:var(--n-head-weight);letter-spacing:var(--n-head-tracking);
+  line-height:1.25;text-transform:var(--n-head-transform);text-wrap:balance;
+}
+.note h3{
+  margin:1.9em 0 .4em;color:var(--n-ink);font-family:var(--n-font-head);
+  font-size:1.05rem;font-weight:650;letter-spacing:-.01em;line-height:1.3;
+}
+.note p{margin:0 0 1.05em}
+.note strong,.note b{color:var(--n-ink);font-weight:600}
+.note ul,.note ol{margin:0 0 1.05em;padding-left:1.35em}
+.note li{margin:.3em 0}
+.note li::marker{color:var(--n-faint)}
+.note hr{border:0;border-top:var(--n-rule);margin:2.4em 0}
+.note blockquote{
+  margin:1.4em 0;padding:.1em 0 .1em 1.1em;border-left:2px solid var(--n-accent-soft);
+  color:var(--n-muted);font-size:1.02rem;
+}
+.note blockquote p:last-child{margin-bottom:0}
+.note code,.note kbd,.note var.m{
+  font-family:var(--n-font-mono);font-size:.875em;font-style:normal;
+}
+.note :not(pre) > code{
+  padding:.12em .38em;border-radius:var(--n-radius-sm);background:var(--n-surface);
+  border:1px solid var(--n-line);color:var(--n-ink);overflow-wrap:anywhere;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+.note pre{
+  margin:1.4em 0;padding:14px 16px;overflow-x:auto;border:1px solid var(--n-line);
+  border-radius:var(--n-radius);background:var(--n-surface);color:var(--n-ink);
+  font-size:.86rem;line-height:1.6;-webkit-overflow-scrolling:touch;
+}
+.note pre code{font-size:1em}
+.note sup{font-size:.7em;line-height:0}
+.note sub{font-size:.72em;line-height:0}
+
+/* displayed equation */
+.note .eq{
+  margin:1.4em 0;padding:14px 16px;overflow-x:auto;text-align:center;white-space:nowrap;
+  font-family:var(--n-font-mono);font-size:.95rem;color:var(--n-ink);
+  border-top:var(--n-rule);border-bottom:var(--n-rule);
+}
+
+@media (max-width:520px){ .note .eq{font-size:.8rem;padding:12px 4px} }
+
+/* figures */
+.note figure{margin:1.8em 0}
+.note figure img,.note figure svg,.note figure video{display:block;max-width:100%;height:auto;border-radius:var(--n-radius)}
+.note figcaption,.nw-caption{margin-top:10px;font-size:.84rem;line-height:1.5;color:var(--n-muted)}
+
+/* tables (scroll sideways on small screens instead of breaking the page) */
+.note table{
+  display:block;width:100%;max-width:100%;overflow-x:auto;margin:1.6em 0;
+  border-collapse:collapse;font-size:.9rem;line-height:1.45;-webkit-overflow-scrolling:touch;
+}
+.note th,.note td{padding:9px 24px 9px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--n-line)}
+.note th{
+  font-family:var(--n-font-label);font-size:.72rem;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--n-muted);white-space:nowrap;
+}
+.note td:first-child{color:var(--n-ink);font-weight:550}
+
+/* key idea callout */
+.note .key{
+  margin:1.8em 0;padding:16px 18px;border:1px solid var(--n-accent-soft);
+  border-radius:var(--n-radius);background:var(--n-surface);
+}
+.note .key::before{
+  content:attr(data-label);display:block;margin-bottom:6px;
+  font-family:var(--n-font-label);font-size:.7rem;font-weight:var(--n-label-weight);
+  letter-spacing:var(--n-label-tracking);text-transform:var(--n-label-transform);color:var(--n-accent);
+}
+.note .key:not([data-label])::before{content:"Key idea"}
+.note .key > :last-child{margin-bottom:0}
+
+/* references */
+.note .refs{margin-top:.8em;padding-left:1.6em;font-size:.88rem;line-height:1.55;color:var(--n-muted)}
+.note .refs li{margin:.5em 0;padding-left:.2em}
+.note .refs li:target{color:var(--n-ink)}
+.note sup a{padding:0 .15em;font-weight:600}
+
+/* small markers */
+.note .note-flag{
+  display:inline-block;margin:0 0 1.6em;padding:3px 10px;border:1px dashed var(--n-line);
+  border-radius:var(--n-radius-sm);font-size:.78rem;line-height:1.5;color:var(--n-muted);
+}
+.note .note-wip{
+  margin:1.2em 0;padding:22px 20px;border:1px dashed var(--n-line);border-radius:var(--n-radius);
+  color:var(--n-muted);font-size:.95rem;
+}
+.note .note-wip strong{display:block;margin-bottom:4px;color:var(--n-ink)}
+
+/* ---------- footer ---------- */
+.note-foot{margin-top:56px;padding-top:28px;border-top:var(--n-rule)}
+.note .note-related-title{
+  margin:0 0 14px;font-family:var(--n-font-label);font-size:.7rem;font-weight:var(--n-label-weight);
+  letter-spacing:var(--n-label-tracking);text-transform:var(--n-label-transform);color:var(--n-label,var(--n-faint));
+}
+.note .note-rel-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:560px){ .note .note-rel-list{grid-template-columns:1fr} }
+.note .note-rel-list li{margin:0;min-width:0}
+.note .note-rel{
+  display:flex;flex-direction:column;gap:2px;height:100%;padding:13px 16px;
+  border:1px solid var(--n-line);border-radius:var(--n-radius);color:inherit;
+  transition:border-color .2s ease;
+}
+.note a.note-rel:hover{border-color:var(--n-accent-soft);text-decoration:none}
+.note-rel-label{
+  font-family:var(--n-font-label);font-size:.7rem;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--n-label,var(--n-faint));
+}
+.note-rel-title{color:var(--n-ink);font-weight:650;font-size:.95rem;line-height:1.35;letter-spacing:-.01em}
+.note-rel-meta{font-size:.8rem;color:var(--n-muted)}
+.note .note-end{margin:28px 0 0;font-size:.88rem}
+
+/* ============================================================================
+   WIDGETS
+   ========================================================================== */
+.nw{
+  margin:1.8em 0;padding:16px 18px 14px;border:1px solid var(--n-line);
+  border-radius:var(--n-radius);background:var(--n-surface);min-width:0;
+}
+@media (max-width:520px){ .nw{padding:14px 12px 12px} }
+.nw-title{
+  margin-bottom:12px;font-family:var(--n-font-label);font-size:.84rem;font-weight:600;
+  line-height:1.35;color:var(--n-ink);
+}
+.nw-canvas{position:relative;width:100%;min-width:0}
+.nw-canvas canvas{display:block;width:100%;height:240px}
+.nw-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.8rem;color:var(--n-muted)}
+.nw-legend[hidden],.nw-readout[hidden],.nw-controls[hidden]{display:none}
+.nw-key{display:inline-flex;align-items:center;gap:7px}
+.nw-swatch{width:16px;height:0;border-top:2px solid currentColor;border-radius:2px}
+.nw-swatch.is-dash{border-top-style:dashed}
+.nw-readout{
+  margin-top:10px;font-family:var(--n-font-mono);font-size:.8rem;line-height:1.55;color:var(--n-body);
+  font-variant-numeric:tabular-nums;
+}
+.nw-readout b{color:var(--n-ink);font-weight:600}
+.nw-controls{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--n-line)}
+.nw-ctl{display:grid;grid-template-columns:minmax(84px,30%) minmax(0,1fr) minmax(52px,auto);align-items:center;gap:12px}
+@media (max-width:440px){
+  .nw-ctl{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+  .nw-ctl .nw-range{grid-column:1 / -1;grid-row:2}
+}
+.nw-ctl-label{font-size:.84rem;color:var(--n-body);line-height:1.3}
+.nw-ctl-val{
+  font-family:var(--n-font-mono);font-size:.8rem;color:var(--n-ink);text-align:right;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+
+/* range input: thin track, round thumb, filled to the value */
+.nw-range{
+  -webkit-appearance:none;appearance:none;width:100%;min-width:0;height:24px;margin:0;
+  background:transparent;cursor:pointer;accent-color:var(--n-accent);touch-action:pan-y;
+}
+.nw-range::-webkit-slider-runnable-track{
+  height:3px;border-radius:3px;
+  background:linear-gradient(to right,var(--n-accent) var(--nw-fill,50%),var(--n-line) var(--nw-fill,50%));
+}
+.nw-range::-moz-range-track{height:3px;border-radius:3px;background:var(--n-line)}
+.nw-range::-moz-range-progress{height:3px;border-radius:3px;background:var(--n-accent)}
+.nw-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;
+  background:var(--n-bg);border:2px solid var(--n-accent);
+}
+.nw-range::-moz-range-thumb{
+  width:12px;height:12px;border-radius:50%;background:var(--n-bg);border:2px solid var(--n-accent);
+}
+.nw-range:focus-visible{outline:none}
+.nw-range:focus-visible::-webkit-slider-thumb{outline:2px solid var(--n-accent);outline-offset:2px}
+.nw-range:focus-visible::-moz-range-thumb{outline:2px solid var(--n-accent);outline-offset:2px}
+
+/* stepper */
+.nw-step-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.nw-step-count{
+  font-family:var(--n-font-label);font-size:.7rem;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--n-label,var(--n-faint));
+}
+.nw-step-dots{display:flex;gap:2px}
+.nw-dot{
+  position:relative;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;
+}
+.nw-dot::after{
+  content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;
+  border-radius:50%;background:var(--n-line);transition:background-color .15s ease;
+}
+.nw-dot.is-done::after{background:var(--n-accent-soft)}
+.nw-dot.is-on::after{background:var(--n-accent)}
+/* all steps share one grid cell, so the box is as tall as the tallest step */
+.nw-step-stack{display:grid}
+.nw-step{grid-area:1 / 1;min-width:0;visibility:hidden;opacity:0}
+.nw-step.is-on{visibility:visible;opacity:1;transition:opacity .2s ease}
+.note .nw-step-title{margin:0 0 6px;font-size:1.02rem;color:var(--n-ink);font-weight:650;letter-spacing:-.01em;font-family:var(--n-font-head)}
+.nw-step-body{font-size:.95rem;line-height:1.65}
+.nw-step-body > :last-child{margin-bottom:0}
+.note .nw-step-body .eq{font-size:.88rem;padding:10px 8px;margin:1em 0}
+.nw-step-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--n-line)}
+.nw-btn{
+  font:inherit;font-size:.86rem;font-weight:500;line-height:1.3;padding:6px 14px;cursor:pointer;
+  color:var(--n-ink);background:var(--n-bg);border:1px solid var(--n-line);border-radius:999px;
+  transition:border-color .15s ease,color .15s ease;
+}
+.nw-btn:hover:not(:disabled){border-color:var(--n-accent-soft);color:var(--n-accent)}
+.nw-btn:disabled{color:var(--n-faint);cursor:default;opacity:.6}
+.nw-error{color:var(--n-muted);font-size:.85rem}
+
+@media (prefers-reduced-motion:reduce){
+  .nw-step.is-on,.nw-dot::after,.nw-btn,.note .note-rel{transition:none}
+}
+@media print{
+  .note-bar,.note-end,.nw-controls,.nw-step-nav{display:none}
+  .nw-step{visibility:visible;opacity:1;grid-area:auto}
+}

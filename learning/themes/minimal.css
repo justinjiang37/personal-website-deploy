@@ -1,0 +1,80 @@
+/* ============================================================================
+   learning/themes/minimal.css  —  notes-page skin for the "minimal" theme.
+   Mirrors index.html exactly: white, system font, zinc greys, blue accent,
+   hairline borders, 12px radii. Loaded by note.js when ?theme=minimal.
+   A skin only sets the --n-* variables documented in ../note.css
+   (plus, optionally, a few flourishes scoped to its own data-theme).
+   ========================================================================== */
+html[data-theme="minimal"]{
+  color-scheme:light;
+  --n-bg:#ffffff;
+  --n-ink:#18181b;
+  --n-body:#3f3f46;
+  --n-muted:#71717a;
+  --n-faint:#a1a1aa;
+  --n-label:#71717a;         /* small label text: 4.8:1 on white */
+  --n-line:#e4e4e7;
+  --n-accent:#2563eb;
+  --n-accent-soft:#c7d6fb;
+  --n-surface:#ffffff;
+  --n-on-accent:#ffffff;
+  --n-selection:rgba(37,99,235,.16);
+  --n-plot-1:#2563eb;
+  --n-plot-2:#71717a;
+  --n-plot-3:#18181b;
+  --n-plot-4:#93b4f8;
+  --n-plot-5:#a1a1aa;
+  --n-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --n-font-head:var(--n-font);
+  --n-font-label:var(--n-font);
+  --n-font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --n-title-size:clamp(1.7rem,1.2rem + 2.2vw,2.1rem);
+  --n-head-weight:700;
+  --n-head-tracking:-.02em;
+  --n-head-transform:none;
+  --n-head-leading:1.1;
+  --n-label-tracking:.14em;
+  --n-label-transform:uppercase;
+  --n-label-weight:600;
+  --n-radius:12px;
+  --n-radius-sm:6px;
+  --n-rule:1px solid #e4e4e7;
+  /* 68ch of this system font runs to ~90 characters a line; 58ch lands near 75 */
+  --n-maxw:58ch;
+}
+/* same accent-pill tag as index.html's .entry h3 .tag */
+html[data-theme="minimal"] .note-status[data-status="done"]{color:#2563eb;border-color:#c7d6fb}
+html[data-theme="minimal"] .note :not(pre) > code,
+html[data-theme="minimal"] .note pre{background:#fafafa}
+
+/* ---- flourish 1: the home page's section rhythm ---------------------------
+   index.html separates every section with a hairline and 28px of air.
+   Each h2 in a note opens the same way, so a long note reads as a stack of
+   the same quiet sections. The first h2 sits under the header rule already. */
+/* direct children only: the footer's "Related in the vault" heading is an h2
+   too, and already sits under the footer rule */
+html[data-theme="minimal"] .note > h2{
+  margin-top:2em;padding-top:1.5em;border-top:1px solid var(--n-line);
+}
+html[data-theme="minimal"] .note-head + h2,
+html[data-theme="minimal"] .note-head + .note-flag + h2{
+  margin-top:0;padding-top:0;border-top:0;
+}
+html[data-theme="minimal"] .note .note-flag{margin-bottom:1.8em}
+/* the footer rule would double up with nothing between it and the last h2 block */
+html[data-theme="minimal"] .note-foot{margin-top:48px}
+
+/* ---- flourish 2: the blue-tinted hover border of the home page's cards ---- */
+html[data-theme="minimal"] .nw{transition:border-color .2s ease}
+html[data-theme="minimal"] .nw:hover,
+html[data-theme="minimal"] .nw:focus-within{border-color:var(--n-accent-soft)}
+@media (prefers-reduced-motion:reduce){
+  html[data-theme="minimal"] .nw{transition:none}
+}
+
+/* small alignments with index.html */
+html[data-theme="minimal"] .note-meta{font-size:.9rem}
+html[data-theme="minimal"] .note .note-summary{color:var(--n-body)}
+html[data-theme="minimal"] .note figcaption,
+html[data-theme="minimal"] .nw-caption{font-size:.82rem}
+html[data-theme="minimal"] .note-rel-meta{color:var(--n-muted)}
