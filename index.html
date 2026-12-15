@@ -214,6 +214,16 @@ section:first-child{padding-top:0;border-top:0}
   background:none;color:#fff;font:inherit;font-size:1.5rem;cursor:pointer;opacity:.7;
 }
 .viewer .x:hover,.viewer .x:focus-visible{opacity:1}
+.viewer .nav{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:1;
+  background:none;border:0;color:#fff;font:inherit;font-size:2.4rem;line-height:1;padding:16px 18px;cursor:pointer;opacity:.7;
+}
+.viewer .nav.prev{left:6px}
+.viewer .nav.next{right:6px}
+.viewer .nav:hover,.viewer .nav:focus-visible{opacity:1}
+.viewer .nav[hidden]{display:none}
+/* the pixel font draws × ‹ › poorly, so these use the system font */
+.viewer .x,.viewer .nav{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 @media (prefers-reduced-motion:reduce){.row .thumb{transition:none}}
 </style>
 </head>
@@ -288,28 +298,31 @@ section:first-child{padding-top:0;border-top:0}
     <!-- ADDING MEDIA TO A PROJECT
          1. Put the file in images/projects/  (video: .mp4 or .webm · image: .jpg .png .webp .gif)
          2. Add  data-media="images/projects/<file>"  to that project's <div class="row">.
+            For several, separate them with commas; the first one is the thumbnail.
             Optional for video:  data-poster="images/projects/<still>.jpg"  (thumbnail frame).
             Clicking the thumbnail opens just the picture or video, full size.
          ATE Ball below is a working example. -->
     <!-- TODO (SO-101): add link to fine-tuned checkpoint https://huggingface.co/jjiang37/pi05_so101_watch_to_charger
          once the repo is public (returned 401 on 2026-11-24), and camera-to-motor latency + Jetson results. -->
     <!-- [JUSTIN] Valkyrie: confirm the Ring wording is accurate. -->
-    <div class="row plain">
-      <h3>SO-101 Robot Arm <a href="https://x.com/Jjiang37/status/2113508758899068984" target="_blank" rel="noopener">↗</a> <span>· Robot Learning</span></h3>
+    <div class="row plain" data-media="images/projects/robot-arm-desk.jpg, images/projects/robot-arm.mp4" data-poster=", images/projects/robot-arm.jpg">
+      <h3>Robot Arm <a href="https://x.com/Jjiang37/status/2113508758899068984" target="_blank" rel="noopener">↗</a> <span>· Robot Learning</span></h3>
       <p class="when">2026 – Now</p>
       <p class="what">A 6-DOF desktop robot arm I 3D printed and built to learn robot foundation models. I fine-tuned SmolVLA and pi0.5 on my own demonstrations, and the arm now picks up my watch and places it on its charger on its own.</p>
     </div>
+    <!-- Compiler & Bytecode VM: hidden for now. Remove this comment wrapper to bring it back.
     <div class="row plain">
       <h3>Compiler &amp; Bytecode VM <span>· C++</span></h3>
       <p class="when">2026</p>
       <p class="what">An AOT compiler backend that lowers a small imperative language to bytecode, using linear-scan register allocation to fit unbounded virtual registers onto 7 physical ones. It runs on a register-based bytecode VM I wrote in C++ with 26 opcodes, a stack, and exception handling.</p>
     </div>
+    -->
     <div class="row plain">
       <h3>Rhythm Hero <span>· Verilog / FPGA</span></h3>
       <p class="when">2026</p>
       <p class="what">A complete rhythm game in pure Verilog on a Nexys&nbsp;A7 FPGA: no soft-core CPU, no OS, just custom digital logic. It has a full VGA pipeline and a from-scratch SPI master that streams audio out of QSPI flash.</p>
     </div>
-    <div class="row plain">
+    <div class="row plain" data-media="images/projects/valkyrie.mp4" data-poster="images/projects/valkyrie.jpg">
       <h3>Valkyrie <a href="https://tryvalkyrie.com/" target="_blank" rel="noopener">↗</a> <span>· Co-founder · Lavalab Winner</span></h3>
       <p class="when">2026 – Now</p>
       <p class="what">Equine health monitoring app that watches a Ring camera feed through a Qwen vision model to catch early signs of colic in horses and alert owners in real time. Won USC’s Lavalab accelerator ($1.5K) and built in collaboration with engineers on Ring's App Store team.</p>
@@ -346,7 +359,9 @@ section:first-child{padding-top:0;border-top:0}
 <!-- ============ PROJECT MEDIA VIEWER ============ -->
 <dialog class="viewer" id="viewer" aria-label="Project media">
   <button type="button" class="x" id="viewerClose" aria-label="Close">×</button>
+  <button type="button" class="nav prev" id="viewerPrev" aria-label="Previous">‹</button>
   <div class="stage" id="viewerStage"></div>
+  <button type="button" class="nav next" id="viewerNext" aria-label="Next">›</button>
 </dialog>
 
 <script>
@@ -360,7 +375,10 @@ section:first-child{padding-top:0;border-top:0}
   function isVideo(src){ return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src); }
 
   rows.forEach(function(row){
-    var src = row.getAttribute('data-media'), poster = row.getAttribute('data-poster'),
+    // data-media can list several files, comma-separated; the first is the thumbnail
+    var list = row.getAttribute('data-media').split(',').map(function(x){ return x.trim(); }),
+        posters = (row.getAttribute('data-poster') || '').split(',').map(function(x){ return x.trim(); }),
+        src = list[0], poster = posters[0],
         name = row.querySelector('h3').firstChild.textContent.trim(),
         btn = document.createElement('button'), el;
     btn.type = 'button'; btn.className = 'thumb';
@@ -386,13 +404,26 @@ section:first-child{padding-top:0;border-top:0}
       el = document.createElement('img'); el.src = src; el.alt = ''; el.loading = 'lazy';
       btn.appendChild(el);
     }
+    if (list.length > 1){
+      var more = document.createElement('span'); more.className = 'play';
+      more.textContent = isVideo(list[1]) ? '+ ▶ video' : '1 / ' + list.length;
+      if (list.length > 2) more.textContent = '1 / ' + list.length;
+      btn.appendChild(more);
+    }
     row.classList.add('has-media');
     row.appendChild(btn);
-    btn.addEventListener('click', function(){ open(row, src, poster); });
+    btn.addEventListener('click', function(){ set = list; setPosters = posters; at = 0; show(); dlg.showModal(); });
   });
 
-  function open(row, src, poster){
-    var big;
+  var set = [], setPosters = [], at = 0,
+      prev = document.getElementById('viewerPrev'), next = document.getElementById('viewerNext');
+  function step(d){ if (set.length > 1){ at = (at + d + set.length) % set.length; show(); } }
+  prev.addEventListener('click', function(e){ e.stopPropagation(); step(-1); });
+  next.addEventListener('click', function(e){ e.stopPropagation(); step(1); });
+  dlg.addEventListener('keydown', function(e){ if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+  function show(){
+    var src = set[at], poster = setPosters[at], big;
+    prev.hidden = next.hidden = set.length < 2;
     if (isVideo(src)){
       big = document.createElement('video');
       big.controls = true; big.playsInline = true; big.autoplay = true;
@@ -402,7 +433,6 @@ section:first-child{padding-top:0;border-top:0}
     }
     big.src = src;
     stage.innerHTML = ''; stage.appendChild(big);
-    dlg.showModal();
   }
   dlg.addEventListener('close', function(){ stage.innerHTML = ''; });   // stops any playing video
   // click anywhere outside a video's own controls to close
