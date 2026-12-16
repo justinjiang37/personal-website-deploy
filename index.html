@@ -15,7 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88' font-family='Georgia,serif' font-weight='700' fill='%23111'>J</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitcount+Prop+Single:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitcount+Prop+Single:wght@300..700&family=JetBrains+Mono:wght@400..700&display=swap">
 <style>
 /* ============================================================
    JUSTIN JIANG: minimalist front page
@@ -24,12 +24,15 @@
 :root{
   --bg:    #eef2e5;   /* sage */
   --ink:   #18181b;
-  --body:  #3f3f46;
-  --muted: #71717a;
-  --faint: #a1a1aa;
+  --body:  #2f2f35;
+  --muted: #52525b;
+  --faint: #63636c;
   --line:  #d3dbc2;
   --accent:#2563eb;
   --maxw:  1180px;
+  --pixel: "Bitcount Prop Single",ui-monospace,Menlo,monospace;   /* name, section titles, company + project names */
+  --text:  "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; /* everything else */
+  --size:  14px;                                                  /* size of everything in --text */
 }
 *{margin:0;padding:0;box-sizing:border-box}
 /* no rubber-band bounce past the top or bottom, so the fixed name panel never shifts */
@@ -38,8 +41,9 @@ html{-webkit-text-size-adjust:100%}
 body{
   background-color:var(--bg);
   color:var(--body);
-  font-family:"Bitcount Prop Single",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  font-size:16px;
+  font-family:var(--text);
+  font-size:var(--size);font-weight:500;
+  font-variant-ligatures:none;   /* keeps the ++ in C++ as two plus signs */
   line-height:1.6;
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
@@ -92,18 +96,18 @@ body::before{
   .side{position:static;height:auto;overflow:visible;display:block;padding:48px 32px 8px}
 }
 @media (max-width:520px){.side{padding-left:24px;padding-right:24px}}
-/* one text size across the page: hierarchy comes from weight, colour and position */
-.name{font-size:1.6rem;line-height:1.3;color:var(--ink);font-weight:700;text-align:center}
-.role{font-size:1rem;color:var(--muted);font-weight:400;text-align:center}
-.tagline{margin-top:16px;font-size:1rem;line-height:1.55;color:var(--ink);font-weight:600}
-.lede{margin-top:12px;color:var(--body);font-size:1rem;line-height:1.6}
+/* pixel font for names and titles, code font at one size for the rest */
+.name{font-family:var(--pixel);font-size:1.6rem;line-height:1.3;color:var(--ink);font-weight:700;text-align:center}
+.role{font-size:var(--size);color:var(--muted);font-weight:500;text-align:center}
+.tagline{margin-top:16px;font-size:var(--size);line-height:1.55;color:var(--ink);font-weight:600}
+.lede{margin-top:12px;color:var(--body);font-size:var(--size);line-height:1.6}
 .lede .school{white-space:nowrap}
 .lede .school img{display:inline-block;height:1.05em;width:auto;vertical-align:-.16em;margin-right:.35em}
 .lede strong{color:var(--ink);font-weight:600}
 /* contact: a small labelled list, one kind of thing per line */
 .contact{
   margin-top:24px;display:grid;grid-template-columns:max-content 1fr;gap:4px 20px;
-  font-size:1rem;
+  font-size:var(--size);
 }
 .contact dt{color:var(--faint)}
 .contact dd{color:var(--body);display:flex;flex-wrap:wrap;gap:0 16px;min-width:0}
@@ -117,7 +121,7 @@ body::before{
 @media (max-width:520px){.content{padding-left:24px;padding-right:24px}}
 section{padding:28px 0;border-top:1px solid var(--line)}
 section:first-child{padding-top:0;border-top:0}
-.label{font-size:1rem;color:var(--ink);font-weight:700;margin-bottom:10px}
+.label{font-family:var(--pixel);font-size:1rem;color:var(--ink);font-weight:700;margin-bottom:10px}
 
 /* ---------- entry rows (experience) ---------- */
 .entry{
@@ -125,9 +129,9 @@ section:first-child{padding-top:0;border-top:0}
   padding:14px 0;
 }
 .entry + .entry{border-top:1px solid var(--line)}
-.entry .meta{font-size:1rem;color:var(--faint);line-height:1.5;padding-top:3px}
+.entry .meta{font-size:var(--size);color:var(--faint);line-height:1.5;padding-top:3px}
 .entry h3{
-  font-size:1rem;color:var(--ink);font-weight:700;
+  font-family:var(--pixel);font-size:1rem;color:var(--ink);font-weight:700;
   display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;
 }
 .entry h3 .at{color:var(--muted);font-weight:500}
@@ -136,10 +140,10 @@ section:first-child{padding-top:0;border-top:0}
   color:var(--accent);border:1px solid #c7d6fb;border-radius:999px;
   padding:1px 8px;font-weight:600;
 }
-.entry .sub{font-size:1rem;color:var(--muted);margin-top:2px}
-.entry p{margin-top:6px;font-size:.92rem;line-height:1.55}
+.entry .sub{font-size:var(--size);color:var(--muted);margin-top:2px}
+.entry p{margin-top:6px;font-size:var(--size);line-height:1.55}
 .entry p + p{margin-top:5px}
-.entry .stack{margin-top:8px;font-size:1rem;color:var(--faint);letter-spacing:.01em}
+.entry .stack{margin-top:8px;font-size:var(--size);color:var(--faint);letter-spacing:.01em}
 @media (max-width:520px){
   .entry{grid-template-columns:1fr;gap:3px}
   .entry .meta{order:2;padding-top:0}
@@ -149,10 +153,11 @@ section:first-child{padding-top:0;border-top:0}
 /* ---------- experience + projects: tight rows, icon on the left ---------- */
 .row{display:grid;grid-template-columns:36px 1fr auto;gap:2px 16px;align-items:center;padding:10px 0}
 .row .ico{grid-row:span 2;width:36px;height:36px;object-fit:contain;display:block}
-.row h3{font-size:1rem;color:var(--ink);font-weight:700}
-.row h3 span{color:var(--muted);font-weight:400}
-.row .when{color:var(--faint);font-size:1rem;white-space:nowrap}
-.row .what{grid-column:2 / -1;font-size:1rem;line-height:1.55}
+.row h3{font-family:var(--pixel);font-size:1rem;color:var(--ink);font-weight:700}
+.row h3 span,.row h3 a{font-family:var(--text);font-size:var(--size)}
+.row h3 span{color:var(--muted);font-weight:500}
+.row .when{color:var(--faint);font-size:var(--size);white-space:nowrap}
+.row .what{grid-column:2 / -1;font-size:var(--size);line-height:1.55}
 .row .what b{color:var(--ink);font-weight:700}
 @media (max-width:520px){
   .row{grid-template-columns:30px 1fr;gap:2px 12px}
@@ -222,7 +227,7 @@ section:first-child{padding-top:0;border-top:0}
 .viewer .nav.next{right:6px}
 .viewer .nav:hover,.viewer .nav:focus-visible{opacity:1}
 .viewer .nav[hidden]{display:none}
-/* the pixel font draws × ‹ › poorly, so these use the system font */
+/* × ‹ › use the system font */
 .viewer .x,.viewer .nav{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 @media (prefers-reduced-motion:reduce){.row .thumb{transition:none}}
 </style>
@@ -306,7 +311,7 @@ section:first-child{padding-top:0;border-top:0}
          once the repo is public (returned 401 on 2026-11-24), and camera-to-motor latency + Jetson results. -->
     <!-- [JUSTIN] Valkyrie: confirm the Ring wording is accurate. -->
     <div class="row plain" data-media="images/projects/robot-arm-desk.jpg, images/projects/robot-arm.mp4" data-poster=", images/projects/robot-arm.jpg">
-      <h3>Robot Arm <a href="https://x.com/Jjiang37/status/2113508758899068984" target="_blank" rel="noopener">↗</a> <span>· Robot Learning</span></h3>
+      <h3>Watch Valet <a href="https://x.com/Jjiang37/status/2113508758899068984" target="_blank" rel="noopener">↗</a> <span>· Robot Arm · Robot Learning</span></h3>
       <p class="when">2026 – Now</p>
       <p class="what">A 6-DOF desktop robot arm I 3D printed and built to learn robot foundation models. I fine-tuned SmolVLA and pi0.5 on my own demonstrations, and the arm now picks up my watch and places it on its charger on its own.</p>
     </div>
